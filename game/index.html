@@ -449,6 +449,14 @@
     gap: 20px;
   }
 
+  .hero-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
   .eyebrow {
     display: inline-flex;
     align-items: center;
@@ -458,7 +466,29 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--teal-bright);
-    margin-bottom: 10px;
+  }
+
+  .best-score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.11);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .best-score-pill strong {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--amber-bright);
+    font-variant-numeric: tabular-nums;
   }
 
   .eyebrow-bar {
@@ -473,12 +503,28 @@
     line-height: 1.04;
     font-weight: 900;
     letter-spacing: 0.04em;
-    color: var(--text-primary);
+    background: linear-gradient(110deg, #f8fafc 0%, #cbd5e1 45%, #ffffff 55%, #e2e8f0 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: titleShimmer 7s ease-in-out infinite;
     margin-bottom: 10px;
   }
 
   .hero-title span {
-    color: var(--amber-bright);
+    background: linear-gradient(110deg, #f59e0b 0%, #fde68a 36%, #2dd4bf 52%, #fbbf24 68%, #f59e0b 100%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: titleShimmer 5.5s ease-in-out infinite;
+  }
+
+  @keyframes titleShimmer {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
   }
 
   .hero-sub {
@@ -1611,6 +1657,41 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .end-best-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .end-best-row strong {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .new-best-tag {
+    display: none;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--teal-soft);
+    border: 1px solid rgba(20, 184, 166, 0.45);
+    color: var(--teal-bright);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+  }
+
+  .new-best-tag.show {
+    display: inline-block;
+  }
+
   .rank-medallion {
     width: 74px;
     height: 74px;
@@ -1808,7 +1889,13 @@
     <div class="start-grid">
       <div class="hero-panel">
         <div>
-          <div class="eyebrow"><span class="eyebrow-bar"></span>WORD-LADDER CLOCK RACE</div>
+          <div class="hero-top-row">
+            <div class="eyebrow"><span class="eyebrow-bar"></span>WORD-LADDER CLOCK RACE</div>
+            <div class="best-score-pill" aria-label="Best Score">
+              <span>BEST SCORE</span>
+              <strong id="startBestScore">0</strong>
+            </div>
+          </div>
           <h1 class="hero-title">LEXICON <span>LEAP</span></h1>
           <p class="hero-sub">
             Transform the starting word into the target word before 90 seconds expire.
@@ -1972,6 +2059,11 @@
           <div>
             <div class="score-hero-label">FINAL SCORE</div>
             <div class="score-hero-num" id="endFinalScore">0</div>
+            <div class="end-best-row">
+              <span>BEST SCORE</span>
+              <strong id="endBestScore">0</strong>
+              <span class="new-best-tag" id="endNewBestTag">NEW BEST</span>
+            </div>
           </div>
           <div class="rank-medallion">
             <div class="rank-letter" id="endGrade">S</div>
@@ -2540,10 +2632,29 @@
   // =========================================================================
   // 5. GAME STATE
   // =========================================================================
+  const BEST_SCORE_KEY = 'lexicon_leap_best_score';
+
+  function loadBestScore() {
+    try {
+      const raw = window.localStorage.getItem(BEST_SCORE_KEY);
+      const parsed = raw ? parseInt(raw, 10) : 0;
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveBestScore(val) {
+    try {
+      window.localStorage.setItem(BEST_SCORE_KEY, String(Math.max(0, Math.floor(val))));
+    } catch {}
+  }
+
   const state = {
     screen: 'start', // 'start' | 'play' | 'end'
     puzzleIndex: 0,
     score: 0,
+    bestScore: loadBestScore(),
     streakLevel: 0,
     bestStreakLevel: 0,
     timeLeft: ROUND_SECONDS,
@@ -2585,6 +2696,7 @@
     screenEnd: $('screenEnd'),
 
     dictCountBadge: $('dictCountBadge'),
+    startBestScore: $('startBestScore'),
     puzzleSelectList: $('puzzleSelectList'),
     btnStartCampaign: $('btnStartCampaign'),
 
@@ -2627,6 +2739,8 @@
     endTitle: $('endTitle'),
     endSubtitle: $('endSubtitle'),
     endFinalScore: $('endFinalScore'),
+    endBestScore: $('endBestScore'),
+    endNewBestTag: $('endNewBestTag'),
     endGrade: $('endGrade'),
     endCleared: $('endCleared'),
     endStepsPar: $('endStepsPar'),
@@ -2658,6 +2772,9 @@
     el.screenStart.classList.toggle('active', name === 'start');
     el.screenPlay.classList.toggle('active', name === 'play');
     el.screenEnd.classList.toggle('active', name === 'end');
+    if (name === 'start') {
+      el.startBestScore.textContent = state.bestScore.toLocaleString('en-US');
+    }
     renderHUD();
   }
 
@@ -3201,7 +3318,15 @@
       ? `You conquered ${clearedCount} word ladder${clearedCount === 1 ? '' : 's'} with ${totalSavedSec.toFixed(1)} seconds to spare.`
       : `You reached Puzzle ${state.puzzleIndex + 1} (${currentPuzzle().start} \u2192 ${currentPuzzle().target}). Optimal path: ${currentPuzzle().solution.join(' \u2192 ')}.`;
 
+    const isNewBest = state.score > 0 && state.score > state.bestScore;
+    if (isNewBest) {
+      state.bestScore = state.score;
+      if (!state.shotMode) saveBestScore(state.bestScore);
+    }
+
     el.endFinalScore.textContent = state.score.toLocaleString('en-US');
+    el.endBestScore.textContent = state.bestScore.toLocaleString('en-US');
+    el.endNewBestTag.classList.toggle('show', isNewBest);
 
     let grade = 'C';
     if (victory && state.score >= 5500) grade = 'S';
