@@ -1,0 +1,3423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEXICON LEAP — Word-Ladder Race</title>
+<style>
+  :root {
+    --bg-deep: #090e17;
+    --bg-surface: #111827;
+    --bg-card: #162032;
+    --bg-elevated: #1e2b40;
+    --bg-tile: #1a2538;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.30);
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --amber: #f59e0b;
+    --amber-bright: #fbbf24;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --amber-glow: rgba(245, 158, 11, 0.42);
+
+    --teal: #14b8a6;
+    --teal-bright: #2dd4bf;
+    --teal-soft: rgba(20, 184, 166, 0.16);
+    --teal-glow: rgba(20, 184, 166, 0.38);
+
+    --rose: #f43f5e;
+    --rose-bright: #fb7185;
+    --rose-soft: rgba(244, 63, 94, 0.18);
+
+    --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.48);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 55% at 20% 0%, rgba(20, 184, 166, 0.11), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 85% 100%, rgba(245, 158, 11, 0.09), transparent 60%),
+      linear-gradient(180deg, #090e17 0%, #0c1322 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Top HUD ---------- */
+  .topbar {
+    height: 62px;
+    padding: 0 24px;
+    background: rgba(15, 23, 38, 0.88);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+    backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .brand-tile {
+    width: 24px;
+    height: 26px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+
+  .brand-tile.t-teal {
+    background: linear-gradient(145deg, #14b8a6, #0f766e);
+    color: #042f2e;
+    box-shadow: 0 2px 8px var(--teal-glow);
+  }
+
+  .brand-tile.t-amber {
+    background: linear-gradient(145deg, #fbbf24, #d97706);
+    color: #1c1104;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px var(--amber-glow);
+  }
+
+  .brand-title {
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    color: var(--text-primary);
+  }
+
+  .brand-title span {
+    color: var(--amber-bright);
+  }
+
+  .hud-center {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .round-pips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+  }
+
+  .round-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .pips-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .pip {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    transition: all 0.2s ease;
+  }
+
+  .pip.done {
+    background: var(--teal);
+    border-color: var(--teal-bright);
+    box-shadow: 0 0 8px var(--teal-glow);
+  }
+
+  .pip.active {
+    background: var(--amber);
+    border-color: var(--amber-bright);
+    box-shadow: 0 0 8px var(--amber-glow);
+    transform: scale(1.18);
+  }
+
+  .timer-pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    min-width: 164px;
+  }
+
+  .timer-pill.warn {
+    border-color: var(--amber);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.22);
+  }
+
+  .timer-pill.danger {
+    border-color: var(--rose);
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.30);
+  }
+
+  .timer-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--teal-bright);
+    box-shadow: 0 0 8px var(--teal-bright);
+    flex-shrink: 0;
+  }
+
+  .timer-pill.warn .timer-dot {
+    background: var(--amber-bright);
+    box-shadow: 0 0 8px var(--amber-bright);
+  }
+
+  .timer-pill.danger .timer-dot {
+    background: var(--rose-bright);
+    box-shadow: 0 0 8px var(--rose-bright);
+  }
+
+  .timer-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--teal-bright));
+    border-radius: 999px;
+    transition: width 0.12s linear;
+  }
+
+  .timer-pill.warn .timer-fill {
+    background: linear-gradient(90deg, var(--amber), var(--amber-bright));
+  }
+
+  .timer-pill.danger .timer-fill {
+    background: linear-gradient(90deg, var(--rose), var(--rose-bright));
+  }
+
+  .timer-value {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    min-width: 46px;
+    text-align: right;
+  }
+
+  .penalty-float {
+    position: absolute;
+    right: 12px;
+    top: 38px;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--rose-bright);
+    background: rgba(30, 12, 20, 0.92);
+    border: 1px solid var(--rose);
+    padding: 2px 7px;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  .penalty-float.show {
+    animation: floatPenalty 0.95s ease-out forwards;
+  }
+
+  @keyframes floatPenalty {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    20% { opacity: 1; transform: translateY(6px) scale(1.08); }
+    100% { opacity: 0; transform: translateY(22px) scale(0.95); }
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+  }
+
+  .stat-chip-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .stat-chip-val {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+
+  .stat-chip.streak {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.10);
+  }
+
+  .stat-chip.streak .stat-chip-val {
+    color: var(--amber-bright);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border-color: var(--amber);
+  }
+
+  .icon-btn.muted {
+    color: var(--text-muted);
+    border-color: var(--border-subtle);
+  }
+
+  /* CSS Sound Shape */
+  .css-speaker {
+    position: relative;
+    width: 14px;
+    height: 12px;
+    display: inline-block;
+  }
+
+  .css-speaker::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 4px;
+    height: 6px;
+    background: currentColor;
+    border-radius: 1px 0 0 1px;
+  }
+
+  .css-speaker::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-right: 6px solid currentColor;
+  }
+
+  .css-wave {
+    position: absolute;
+    right: 0;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: 2px solid currentColor;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+  }
+
+  .icon-btn.muted .css-wave {
+    border-color: var(--rose);
+    transform: rotate(45deg);
+    border-radius: 0;
+    border-top: none;
+    border-bottom: none;
+    width: 2px;
+    height: 12px;
+    top: 0;
+    right: 1px;
+  }
+
+  /* ---------- Main Viewport ---------- */
+  .main-stage {
+    flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .screen {
+    display: none;
+    width: 100%;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  /* ---------- START SCREEN ---------- */
+  .start-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .hero-panel {
+    background: linear-gradient(155deg, rgba(22, 32, 50, 0.96), rgba(15, 23, 38, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px 30px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal-bright);
+    margin-bottom: 10px;
+  }
+
+  .eyebrow-bar {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--teal-bright);
+  }
+
+  .hero-title {
+    font-size: 44px;
+    line-height: 1.04;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+
+  .hero-title span {
+    color: var(--amber-bright);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    max-width: 520px;
+  }
+
+  /* Visual example ladder on start screen */
+  .demo-ladder {
+    background: rgba(9, 14, 23, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+  }
+
+  .demo-caption {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .demo-caption span:last-child {
+    color: var(--teal-bright);
+  }
+
+  .demo-chain {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .demo-word {
+    display: flex;
+    gap: 3px;
+  }
+
+  .demo-cell {
+    width: 22px;
+    height: 28px;
+    border-radius: 5px;
+    background: var(--bg-tile);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .demo-cell.changed {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: var(--amber-bright);
+  }
+
+  .demo-cell.locked {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: var(--teal-bright);
+  }
+
+  .demo-arrow {
+    width: 14px;
+    height: 2px;
+    background: var(--text-muted);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .demo-arrow::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -3px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 5px solid var(--text-muted);
+  }
+
+  .rules-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .rule-card {
+    background: rgba(30, 43, 64, 0.55);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+
+  .rule-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: var(--amber-bright);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 11px;
+    margin-bottom: 7px;
+  }
+
+  .rule-card.teal .rule-num {
+    background: var(--teal-soft);
+    border-color: rgba(20, 184, 166, 0.4);
+    color: var(--teal-bright);
+  }
+
+  .rule-card.rose .rule-num {
+    background: var(--rose-soft);
+    border-color: rgba(244, 63, 94, 0.4);
+    color: var(--rose-bright);
+  }
+
+  .rule-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .rule-desc {
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: var(--text-secondary);
+  }
+
+  .start-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border-radius: var(--radius-md);
+    border: none;
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+    color: #170d02;
+    font-family: var(--font-sans);
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.34);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(245, 158, 11, 0.44);
+    filter: brightness(1.06);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: rgba(20, 184, 166, 0.14);
+    color: var(--teal-bright);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-hint {
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--amber-bright);
+    background: rgba(245, 158, 11, 0.10);
+  }
+
+  .btn-hint:hover:not(:disabled) {
+    border-color: var(--amber-bright);
+    background: rgba(245, 158, 11, 0.20);
+    color: #fde68a;
+  }
+
+  .kbd-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .kbd-cap {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  /* Right Panel on Start Screen: 6 Handcrafted Ladders */
+  .puzzles-panel {
+    background: linear-gradient(160deg, rgba(22, 32, 50, 0.94), rgba(14, 21, 35, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+  }
+
+  .panel-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal-bright);
+    background: var(--teal-soft);
+    border: 1px solid rgba(20, 184, 166, 0.35);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .puzzle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .puzzle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 23, 38, 0.78);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    color: var(--text-primary);
+    width: 100%;
+  }
+
+  .puzzle-item:hover {
+    border-color: var(--amber);
+    background: rgba(30, 43, 64, 0.88);
+    transform: translateX(3px);
+  }
+
+  .puzzle-item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .puzzle-idx {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--amber-bright);
+  }
+
+  .puzzle-words {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .puzzle-words .arrow-txt {
+    color: var(--teal-bright);
+    font-weight: 700;
+  }
+
+  .puzzle-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .meta-tag {
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(148, 163, 184, 0.12);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .meta-tag.par {
+    color: var(--teal-bright);
+    background: var(--teal-soft);
+  }
+
+  .scoring-footnote {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .scoring-footnote strong {
+    color: var(--amber-bright);
+  }
+
+  /* ---------- PLAY SCREEN ---------- */
+  .play-layout {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  .play-arena {
+    background: linear-gradient(160deg, rgba(22, 32, 50, 0.94), rgba(14, 21, 35, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 20px 26px 22px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  /* Goal Header inside Play Arena */
+  .goal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .endpoint-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .endpoint-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .endpoint-word {
+    display: flex;
+    gap: 4px;
+  }
+
+  .mini-tile {
+    width: 30px;
+    height: 34px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+  }
+
+  .mini-tile.target-match {
+    background: var(--teal-soft);
+    border-color: var(--teal-bright);
+    color: var(--teal-bright);
+    box-shadow: 0 0 10px rgba(20, 184, 166, 0.25);
+  }
+
+  .mini-tile.start-tile {
+    color: var(--text-primary);
+  }
+
+  .goal-progress-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 0 12px;
+  }
+
+  .goal-metrics {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .goal-metrics .steps-txt {
+    color: var(--amber-bright);
+  }
+
+  .goal-metrics .match-txt {
+    color: var(--teal-bright);
+  }
+
+  .match-bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+  }
+
+  .match-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--teal), var(--teal-bright));
+    box-shadow: 0 0 12px var(--teal-glow);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Active Big Letter Tiles */
+  .tile-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0 4px;
+    gap: 10px;
+  }
+
+  .stage-instruction {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.03em;
+  }
+
+  .stage-instruction strong {
+    color: var(--amber-bright);
+  }
+
+  .active-tiles {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    perspective: 700px;
+  }
+
+  .active-tiles.shake {
+    animation: shakeRow 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  @keyframes shakeRow {
+    10%, 90% { transform: translateX(-4px); }
+    20%, 80% { transform: translateX(6px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  .letter-tile {
+    position: relative;
+    width: 86px;
+    height: 98px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #1d2a40 0%, #141e30 100%);
+    border: 2px solid var(--border-strong);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-weight: 900;
+    font-size: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  .letter-tile:hover {
+    transform: translateY(-3px);
+    border-color: rgba(251, 191, 36, 0.65);
+  }
+
+  .letter-tile .slot-num {
+    position: absolute;
+    top: 7px;
+    left: 9px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0;
+  }
+
+  .letter-tile .orig-badge {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--amber-bright);
+    background: rgba(245, 158, 11, 0.16);
+    padding: 1px 5px;
+    border-radius: 4px;
+    display: none;
+  }
+
+  .letter-tile.staged .orig-badge {
+    display: inline-block;
+  }
+
+  .letter-tile .target-dot {
+    position: absolute;
+    bottom: 8px;
+    width: 24px;
+    height: 4px;
+    border-radius: 999px;
+    background: transparent;
+    transition: background 0.2s ease;
+  }
+
+  .letter-tile.matches-target {
+    border-color: rgba(20, 184, 166, 0.65);
+    background: linear-gradient(180deg, rgba(20, 184, 166, 0.18) 0%, rgba(15, 36, 46, 0.95) 100%);
+    color: var(--teal-bright);
+  }
+
+  .letter-tile.matches-target .target-dot {
+    background: var(--teal-bright);
+    box-shadow: 0 0 8px var(--teal-bright);
+  }
+
+  .letter-tile.selected {
+    border-color: var(--amber-bright);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.26), 0 10px 24px rgba(245, 158, 11, 0.22);
+    transform: translateY(-4px);
+  }
+
+  .letter-tile.selected .target-dot {
+    background: var(--amber-bright);
+    box-shadow: 0 0 8px var(--amber-bright);
+  }
+
+  .letter-tile.staged {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.24) 0%, rgba(43, 28, 10, 0.92) 100%);
+    border-color: var(--amber-bright);
+    color: #fef3c7;
+  }
+
+  .letter-tile.error-flash {
+    border-color: var(--rose-bright);
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.28) 0%, rgba(45, 14, 24, 0.95) 100%);
+    color: #ffe4e6;
+  }
+
+  .letter-tile.flip {
+    animation: tileFlip 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes tileFlip {
+    0% { transform: rotateX(0deg); }
+    45% { transform: rotateX(-86deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  /* Feedback Strip */
+  .feedback-bar {
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(9, 14, 23, 0.65);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    transition: all 0.18s ease;
+  }
+
+  .feedback-bar.ok {
+    border-color: rgba(20, 184, 166, 0.45);
+    background: rgba(20, 184, 166, 0.12);
+    color: var(--teal-bright);
+  }
+
+  .feedback-bar.warn {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--amber-bright);
+  }
+
+  .feedback-bar.err {
+    border-color: rgba(244, 63, 94, 0.55);
+    background: rgba(244, 63, 94, 0.14);
+    color: var(--rose-bright);
+  }
+
+  .fb-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-primary);
+    text-transform: uppercase;
+  }
+
+  .feedback-bar.ok .fb-pill { background: var(--teal); color: #042f2e; }
+  .feedback-bar.warn .fb-pill { background: var(--amber); color: #1c1104; }
+  .feedback-bar.err .fb-pill { background: var(--rose); color: #fff1f2; }
+
+  /* Controls Row */
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .action-row .btn-primary {
+    padding: 11px 28px;
+    font-size: 14px;
+  }
+
+  .action-row .btn-secondary {
+    padding: 10px 15px;
+    font-size: 12px;
+  }
+
+  /* On-Screen Keyboard */
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 4px;
+    user-select: none;
+  }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .kb-key {
+    min-width: 48px;
+    height: 44px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(180deg, #213049 0%, #172235 100%);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(2, 6, 23, 0.6);
+    transition: all 0.1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .kb-key:hover {
+    border-color: var(--amber);
+    background: linear-gradient(180deg, #2a3c5a 0%, #1d2a40 100%);
+    color: var(--amber-bright);
+  }
+
+  .kb-key:active, .kb-key.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(2, 6, 23, 0.6);
+  }
+
+  .kb-key.active-letter {
+    border-color: var(--amber-bright);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(180, 83, 9, 0.45));
+    color: #fef3c7;
+  }
+
+  .kb-key.same-letter {
+    opacity: 0.42;
+  }
+
+  .kb-key.wide {
+    min-width: 78px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .kb-key.wide.submit-key {
+    background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%);
+    border-color: var(--teal-bright);
+    color: #042f2e;
+  }
+
+  .kb-key.wide.submit-key:hover {
+    filter: brightness(1.1);
+    color: #042f2e;
+  }
+
+  /* ---------- Right Sidebar: Live Ladder Trail ---------- */
+  .ladder-sidebar {
+    background: linear-gradient(165deg, rgba(22, 32, 50, 0.94), rgba(14, 21, 35, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    max-height: 676px;
+  }
+
+  .ladder-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .ladder-rung {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(15, 23, 38, 0.78);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .ladder-rung.current {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.08);
+  }
+
+  .ladder-rung.goal-preview {
+    border-style: dashed;
+    border-color: rgba(20, 184, 166, 0.45);
+    background: rgba(20, 184, 166, 0.06);
+  }
+
+  .rung-step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    min-width: 34px;
+  }
+
+  .ladder-rung.current .rung-step {
+    color: var(--amber-bright);
+  }
+
+  .ladder-rung.goal-preview .rung-step {
+    color: var(--teal-bright);
+  }
+
+  .rung-letters {
+    display: flex;
+    gap: 4px;
+  }
+
+  .rung-ch {
+    width: 26px;
+    height: 28px;
+    border-radius: 5px;
+    background: var(--bg-tile);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .rung-ch.is-changed {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: var(--amber-bright);
+  }
+
+  .rung-ch.is-match {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: var(--teal-bright);
+  }
+
+  .rung-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .ladder-rung.goal-preview .rung-tag {
+    color: var(--teal-bright);
+  }
+
+  .score-breakdown-box {
+    background: rgba(9, 14, 23, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sb-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .sb-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .sb-row strong {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .sb-row strong.teal { color: var(--teal-bright); }
+  .sb-row strong.amber { color: var(--amber-bright); }
+
+  /* ---------- Round Clear Modal Overlay ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 18, 0.80);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 520px;
+    background: linear-gradient(160deg, #172338 0%, #0f1726 100%);
+    border: 1px solid rgba(20, 184, 166, 0.55);
+    border-radius: 18px;
+    padding: 28px 30px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    text-align: center;
+  }
+
+  .modal-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal-bright);
+    margin-bottom: 6px;
+  }
+
+  .modal-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    margin-bottom: 14px;
+  }
+
+  .modal-chain {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(9, 14, 23, 0.72);
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 18px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .chain-pill {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  .chain-pill.end {
+    background: var(--teal-soft);
+    color: var(--teal-bright);
+    border: 1px solid rgba(20, 184, 166, 0.45);
+  }
+
+  .chain-sep {
+    color: var(--amber);
+  }
+
+  .tally-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+    background: rgba(15, 23, 38, 0.65);
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .tally-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .tally-row strong {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+
+  .tally-row.total {
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-strong);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .tally-row.total strong {
+    color: var(--amber-bright);
+    font-size: 20px;
+  }
+
+  /* ---------- END SCREEN ---------- */
+  .end-shell {
+    background: linear-gradient(155deg, rgba(22, 32, 50, 0.96), rgba(13, 20, 34, 0.98));
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    padding: 28px 32px;
+    box-shadow: var(--shadow-card);
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+
+  .end-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+  }
+
+  .end-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    width: fit-content;
+    background: var(--teal-soft);
+    border: 1px solid rgba(20, 184, 166, 0.45);
+    color: var(--teal-bright);
+  }
+
+  .end-status-badge.timeout {
+    background: var(--rose-soft);
+    border-color: rgba(244, 63, 94, 0.45);
+    color: var(--rose-bright);
+  }
+
+  .end-heading {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    line-height: 1.08;
+    margin-top: 10px;
+  }
+
+  .end-sub {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+
+  .score-hero-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px;
+    border-radius: 14px;
+    background: rgba(9, 14, 23, 0.72);
+    border: 1px solid rgba(245, 158, 11, 0.42);
+  }
+
+  .score-hero-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .score-hero-num {
+    font-family: var(--font-mono);
+    font-size: 46px;
+    font-weight: 900;
+    color: var(--amber-bright);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rank-medallion {
+    width: 74px;
+    height: 74px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(20, 184, 166, 0.25), rgba(15, 118, 110, 0.35));
+    border: 2px solid var(--teal-bright);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 24px rgba(20, 184, 166, 0.25);
+  }
+
+  .rank-letter {
+    font-family: var(--font-mono);
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--teal-bright);
+    line-height: 1;
+  }
+
+  .rank-sub {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .end-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .end-stat {
+    background: rgba(30, 43, 64, 0.55);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .end-stat-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .end-stat-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .end-actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .end-right {
+    background: rgba(9, 14, 23, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-row {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(22, 32, 50, 0.85);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .summary-row.cleared {
+    border-left: 3px solid var(--teal-bright);
+  }
+
+  .summary-row.missed {
+    border-left: 3px solid var(--rose);
+  }
+
+  .summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .summary-pair {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  .summary-pts {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--amber-bright);
+  }
+
+  .summary-chain {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 1020px) {
+    .start-grid, .play-layout, .end-shell {
+      grid-template-columns: 1fr;
+    }
+    .ladder-sidebar {
+      max-height: 240px;
+    }
+    .letter-tile {
+      width: 66px;
+      height: 78px;
+      font-size: 32px;
+    }
+    .kb-key {
+      min-width: 32px;
+      height: 40px;
+      font-size: 13px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" id="btnHomeLogo" title="Return to Title Screen">
+    <div class="brand-mark" aria-hidden="true">
+      <div class="brand-tile t-teal">L</div>
+      <div class="brand-tile t-amber">L</div>
+    </div>
+    <div class="brand-title">LEXICON <span>LEAP</span></div>
+  </div>
+
+  <div class="hud-center" id="hudCenter">
+    <div class="round-pips" aria-label="Puzzle Progress">
+      <span class="round-label" id="hudRoundText">PUZZLE 1 / 6</span>
+      <div class="pips-row" id="hudPips"></div>
+    </div>
+
+    <div class="timer-pill" id="timerPill">
+      <span class="timer-dot" aria-hidden="true"></span>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <span class="timer-value" id="timerValue">90.0s</span>
+      <span class="penalty-float" id="penaltyFloat">-3.0s</span>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div class="stat-chip">
+      <span class="stat-chip-label">Score</span>
+      <span class="stat-chip-val" id="hudScore">0</span>
+    </div>
+    <div class="stat-chip streak">
+      <span class="stat-chip-label">Streak</span>
+      <span class="stat-chip-val" id="hudStreak">x1.0</span>
+    </div>
+    <button class="icon-btn" id="btnMute" type="button" aria-label="Toggle Sound">
+      <span class="css-speaker" aria-hidden="true"><span class="css-wave"></span></span>
+      <span id="muteLabel">SFX ON</span>
+    </button>
+    <button class="icon-btn" id="btnMenu" type="button">MENU</button>
+  </div>
+</header>
+
+<main class="main-stage">
+  <!-- START SCREEN -->
+  <section class="screen active" id="screenStart" aria-label="Start Screen">
+    <div class="start-grid">
+      <div class="hero-panel">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-bar"></span>WORD-LADDER CLOCK RACE</div>
+          <h1 class="hero-title">LEXICON <span>LEAP</span></h1>
+          <p class="hero-sub">
+            Transform the starting word into the target word before 90 seconds expire.
+            Change one letter per step—every rung must be a valid English word.
+          </p>
+        </div>
+
+        <div class="demo-ladder" aria-label="Example word ladder COLD to WARM">
+          <div class="demo-caption">
+            <span>HOW A LADDER WORKS</span>
+            <span>AMBER = CHANGED &middot; TEAL = TARGET MATCH</span>
+          </div>
+          <div class="demo-chain">
+            <div class="demo-word">
+              <span class="demo-cell">C</span><span class="demo-cell">O</span><span class="demo-cell">L</span><span class="demo-cell">D</span>
+            </div>
+            <span class="demo-arrow" aria-hidden="true"></span>
+            <div class="demo-word">
+              <span class="demo-cell">C</span><span class="demo-cell">O</span><span class="demo-cell changed">R</span><span class="demo-cell">D</span>
+            </div>
+            <span class="demo-arrow" aria-hidden="true"></span>
+            <div class="demo-word">
+              <span class="demo-cell locked">W</span><span class="demo-cell">O</span><span class="demo-cell locked">R</span><span class="demo-cell">D</span>
+            </div>
+            <span class="demo-arrow" aria-hidden="true"></span>
+            <div class="demo-word">
+              <span class="demo-cell locked">W</span><span class="demo-cell">O</span><span class="demo-cell locked">R</span><span class="demo-cell changed">M</span>
+            </div>
+            <span class="demo-arrow" aria-hidden="true"></span>
+            <div class="demo-word">
+              <span class="demo-cell locked">W</span><span class="demo-cell locked">A</span><span class="demo-cell locked">R</span><span class="demo-cell locked">M</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rules-cards">
+          <div class="rule-card">
+            <div class="rule-num">01</div>
+            <div class="rule-title">ONE LETTER STEP</div>
+            <div class="rule-desc">Click any tile (or press 1-5 / Arrows), type a letter A-Z, then press Enter to leap.</div>
+          </div>
+          <div class="rule-card teal">
+            <div class="rule-num">02</div>
+            <div class="rule-title">PAR &amp; STREAKS</div>
+            <div class="rule-desc">Score time left + step efficiency bonus. Clean clears boost your multiplier up to x3.0.</div>
+          </div>
+          <div class="rule-card rose">
+            <div class="rule-num">03</div>
+            <div class="rule-title">PENALTIES &amp; HINTS</div>
+            <div class="rule-desc">Invalid words shake and cost 3 seconds. Hints reveal an optimal next word for -75 pts.</div>
+          </div>
+        </div>
+
+        <div class="start-cta-row">
+          <button class="btn-primary" id="btnStartCampaign" type="button">START 6-PUZZLE RUN</button>
+          <div class="kbd-hint">
+            Controls: Click tile + <span class="kbd-cap">A-Z</span> + <span class="kbd-cap">ENTER</span><br>
+            Or use <span class="kbd-cap">&larr;</span> <span class="kbd-cap">&rarr;</span> arrows &middot; <span class="kbd-cap">BACKSPACE</span> clears
+          </div>
+        </div>
+      </div>
+
+      <div class="puzzles-panel">
+        <div>
+          <div class="panel-header">
+            <span class="panel-title">6 HANDCRAFTED LADDERS</span>
+            <span class="panel-badge" id="dictCountBadge">1,500+ WORDS</span>
+          </div>
+          <div class="puzzle-list" id="puzzleSelectList"></div>
+        </div>
+
+        <div class="scoring-footnote">
+          <span><strong>90s</strong> per ladder &middot; Instant offline dictionary</span>
+          <span>Click any puzzle to jump in</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY SCREEN -->
+  <section class="screen" id="screenPlay" aria-label="Gameplay Arena">
+    <div class="play-layout">
+      <div class="play-arena">
+        <div class="goal-header">
+          <div class="endpoint-box">
+            <span class="endpoint-label">START WORD</span>
+            <div class="endpoint-word" id="startWordMini"></div>
+          </div>
+
+          <div class="goal-progress-center">
+            <div class="goal-metrics">
+              <span class="steps-txt" id="stepsParLabel">STEP 0 &middot; PAR 4</span>
+              <span class="match-txt" id="matchCountLabel">0 / 4 LOCKED</span>
+            </div>
+            <div class="match-bar-track">
+              <div class="match-bar-fill" id="matchBarFill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="endpoint-box" style="align-items: flex-end;">
+            <span class="endpoint-label">TARGET WORD</span>
+            <div class="endpoint-word" id="targetWordMini"></div>
+          </div>
+        </div>
+
+        <div class="tile-stage">
+          <div class="stage-instruction" id="stageInstruction">
+            Select a tile and type a replacement letter &middot; <strong>1 change per leap</strong>
+          </div>
+          <div class="active-tiles" id="activeTiles"></div>
+        </div>
+
+        <div class="feedback-bar" id="feedbackBar">
+          <span class="fb-pill" id="feedbackPill">READY</span>
+          <span id="feedbackText">Click a tile or press 1-4, choose a new letter, then press ENTER.</span>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-primary" id="btnSubmitLeap" type="button" disabled>LEAP WORD</button>
+          <button class="btn-secondary btn-hint" id="btnHint" type="button">HINT (-75 PTS)</button>
+          <button class="btn-secondary" id="btnUndo" type="button" disabled>UNDO STEP</button>
+          <button class="btn-secondary" id="btnClear" type="button" disabled>CLEAR</button>
+        </div>
+
+        <div class="keyboard" id="onScreenKeyboard" aria-label="On-screen keyboard"></div>
+      </div>
+
+      <aside class="ladder-sidebar" aria-label="Ladder History and Scoring">
+        <div class="panel-header" style="margin-bottom: 0;">
+          <span class="panel-title">LADDER TRAIL</span>
+          <span class="panel-badge" id="sidebarRoundTag">4 LETTERS</span>
+        </div>
+
+        <div class="ladder-scroll" id="ladderTrail"></div>
+
+        <div class="score-breakdown-box">
+          <div class="sb-title">LIVE ROUND SCORING</div>
+          <div class="sb-row"><span>Base Clear</span><strong>+300 pts</strong></div>
+          <div class="sb-row"><span>Time Bonus</span><strong class="teal" id="sbTimeEst">+900 pts</strong></div>
+          <div class="sb-row"><span>Par Efficiency</span><strong class="amber" id="sbParEst">+250 pts</strong></div>
+          <div class="sb-row"><span>Streak Multiplier</span><strong class="amber" id="sbMult">x1.0</strong></div>
+          <div class="sb-row"><span>Hints Used</span><strong id="sbHints">0 (-0 pts)</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- END SCREEN -->
+  <section class="screen" id="screenEnd" aria-label="End Screen">
+    <div class="end-shell">
+      <div class="end-left">
+        <div>
+          <div class="end-status-badge" id="endBadge">CAMPAIGN COMPLETE</div>
+          <h2 class="end-heading" id="endTitle">MASTER OF THE LADDER</h2>
+          <p class="end-sub" id="endSubtitle">
+            Every word bridge conquered with sharp efficiency and composure against the clock.
+          </p>
+        </div>
+
+        <div class="score-hero-card">
+          <div>
+            <div class="score-hero-label">FINAL SCORE</div>
+            <div class="score-hero-num" id="endFinalScore">0</div>
+          </div>
+          <div class="rank-medallion">
+            <div class="rank-letter" id="endGrade">S</div>
+            <div class="rank-sub">GRADE</div>
+          </div>
+        </div>
+
+        <div class="end-stats-grid">
+          <div class="end-stat">
+            <div class="end-stat-label">Ladders Cleared</div>
+            <div class="end-stat-val" id="endCleared">6 / 6</div>
+          </div>
+          <div class="end-stat">
+            <div class="end-stat-label">Steps vs Par</div>
+            <div class="end-stat-val" id="endStepsPar">31 / 31</div>
+          </div>
+          <div class="end-stat">
+            <div class="end-stat-label">Best Streak</div>
+            <div class="end-stat-val" id="endBestStreak">x3.0</div>
+          </div>
+          <div class="end-stat">
+            <div class="end-stat-label">Hints / Penalties</div>
+            <div class="end-stat-val" id="endMistakes">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="end-actions">
+          <button class="btn-primary" id="btnPlayAgain" type="button">PLAY AGAIN</button>
+          <button class="btn-secondary" id="btnEndMenu" type="button">PUZZLE MENU</button>
+        </div>
+      </div>
+
+      <div class="end-right">
+        <div class="panel-header" style="margin-bottom: 4px;">
+          <span class="panel-title">RUN BREAKDOWN</span>
+          <span class="panel-badge" id="endTimeBonusTag">+0s SAVED</span>
+        </div>
+        <div class="summary-list" id="endSummaryList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ROUND CLEAR MODAL -->
+<div class="modal-backdrop" id="roundModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-kicker" id="modalKicker">PUZZLE 1 CLEARED</div>
+    <h3 class="modal-title" id="modalTitle">COLD &rarr; WARM</h3>
+    <div class="modal-chain" id="modalChain"></div>
+
+    <div class="tally-grid">
+      <div class="tally-row"><span>Base Clear</span><strong id="tBase">+300</strong></div>
+      <div class="tally-row"><span>Time Left Bonus</span><strong id="tTime">+0</strong></div>
+      <div class="tally-row"><span>Step Efficiency (<span id="tParLabel">Par</span>)</span><strong id="tEff">+0</strong></div>
+      <div class="tally-row"><span>Streak Multiplier</span><strong id="tMult">x1.0</strong></div>
+      <div class="tally-row"><span>Hint Deductions</span><strong id="tHints">-0</strong></div>
+      <div class="tally-row total"><span>Round Total</span><strong id="tTotal">+0</strong></div>
+    </div>
+
+    <button class="btn-primary" id="btnNextRound" type="button" style="width: 100%;">NEXT PUZZLE</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. BUILT-IN CURATED ENGLISH DICTIONARY (4-LETTER & 5-LETTER COMMON WORDS)
+  // =========================================================================
+  const WORDS_4 = [
+    // Core ladder families & everyday 4-letter vocabulary
+    'ABLE','ACHE','ACID','ACRE','AGED','AIDE','AJAR','AKIN','ALLY','ALOE','ALSO','ALTO','AMID','ANEW','APEX','ARCH',
+    'AREA','ARID','ARMY','ARTS','ARTY','ASHY','ATOM','ATOP','AUNT','AURA','AUTO','AVID','AWAY','AWED','AWRY','AXIS','AXLE',
+    'BABY','BACK','BADE','BAIL','BAIT','BAKE','BALD','BALE','BALL','BALM','BAND','BANE','BANG','BANK','BARD','BARE',
+    'BARK','BARN','BARS','BASE','BASH','BASK','BASS','BATH','BATS','BAWL','BEAD','BEAK','BEAM','BEAN','BEAR','BEAT',
+    'BECK','BEDS','BEEF','BEEN','BEEP','BEER','BEES','BEET','BELL','BELT','BEND','BENT','BERG','BEST','BETA','BETS',
+    'BIAS','BIDE','BIDS','BIKE','BILE','BILL','BIND','BINS','BIRD','BITE','BITS','BLAB','BLED','BLEW','BLIP','BLOB',
+    'BLOC','BLOT','BLOW','BLUE','BLUR','BOAR','BOAT','BODE','BODY','BOGS','BOIL','BOLD','BOLE','BOLT','BOMB','BOND',
+    'BONE','BONG','BONY','BOOK','BOOM','BOOR','BOOT','BORE','BORN','BOSS','BOTH','BOUT','BOWL','BOWS','BOXY','BOYS',
+    'BRAG','BRAN','BRAT','BRAY','BRED','BREW','BRIM','BROW','BUCK','BUDS','BUFF','BUGS','BULB','BULK','BULL','BUMP',
+    'BUNG','BUNK','BUNS','BUNT','BUOY','BURN','BURP','BURR','BURY','BUSH','BUST','BUSY','BUTS','BUYS','BUZZ','BYTE',
+    'CABS','CAFE','CAGE','CAKE','CALF','CALL','CALM','CAME','CAMP','CAMS','CANE','CANS','CANT','CAPE','CAPS','CARD',
+    'CARE','CARP','CARS','CART','CASE','CASH','CASK','CAST','CATS','CAVE','CELL','CENT','CHAP','CHAR','CHAT','CHEF',
+    'CHEW','CHIC','CHIN','CHIP','CHOP','CHOW','CHUG','CHUM','CITE','CITY','CLAD','CLAM','CLAN','CLAP','CLAW','CLAY',
+    'CLEF','CLIP','CLOD','CLOG','CLOP','CLOT','CLUB','CLUE','COAL','COAT','COAX','COBS','CODA','CODE','COGS','COIL',
+    'COIN','COKE','COLD','COLE','COLT','COMA','COMB','COME','CONE','CONK','COOK','COOL','COOP','COOT','COPE','COPS',
+    'COPY','CORD','CORE','CORK','CORN','COST','COSY','COTS','COUP','COVE','COWL','COWS','COZY','CRAB','CRAG','CRAM',
+    'CREW','CRIB','CROP','CROW','CRUX','CUBE','CUBS','CUED','CUES','CUFF','CULL','CULT','CUPS','CURB','CURD','CURE',
+    'CURL','CURT','CUSP','CUTE','CUTS','CYAN',
+    'DABS','DADS','DAFT','DALE','DAME','DAMP','DAMS','DANG','DANK','DARE','DARK','DARN','DART','DASH','DATA','DATE',
+    'DAUB','DAWN','DAYS','DAZE','DEAD','DEAF','DEAL','DEAN','DEAR','DEBT','DECK','DEED','DEEM','DEEP','DEER','DEFT',
+    'DEFY','DELI','DELL','DEMO','DENS','DENT','DENY','DESK','DEWY','DIAL','DICE','DIED','DIES','DIET','DIGS','DILL',
+    'DIME','DIMS','DINE','DING','DINK','DINT','DIPS','DIRE','DIRT','DISC','DISH','DISK','DIVE','DOCK','DODO','DOER',
+    'DOES','DOFF','DOGS','DOJO','DOLE','DOLL','DOLT','DOME','DONE','DOOM','DOOR','DOPE','DORM','DOSE','DOTE','DOTS',
+    'DOUR','DOVE','DOWN','DOZE','DOZY','DRAB','DRAG','DRAM','DRAW','DREW','DRIP','DROP','DRUG','DRUM','DUAL','DUBS',
+    'DUCK','DUCT','DUDE','DUEL','DUES','DUET','DUKE','DULL','DULY','DUMB','DUMP','DUNE','DUNG','DUNK','DUOS','DUPE',
+    'DUSK','DUST','DUTY','DYED','DYER','DYES',
+    'EACH','EARL','EARN','EARS','EASE','EAST','EASY','EATS','EAVE','EBBS','ECHO','EDDY','EDGE','EDGY','EDIT','EELS',
+    'EGGS','EGOS','ELAN','ELKS','ELMS','ELSE','EMIT','EMUS','ENDS','ENVY','EONS','EPIC','ERAS','ERGO','ERRS','ETCH',
+    'EURO','EVEN','EVER','EVES','EVIL','EWES','EXAM','EXEC','EXIT','EXPO','EYED','EYES',
+    'FACE','FACT','FADE','FADS','FAIL','FAIR','FAKE','FALL','FAME','FANG','FANS','FARE','FARM','FAST','FATE','FATS',
+    'FAUN','FAUX','FAWN','FAZE','FEAR','FEAT','FEED','FEEL','FEES','FEET','FELL','FELT','FEND','FERN','FEST','FETA',
+    'FETE','FEUD','FIAT','FIBS','FIFE','FIGS','FILE','FILL','FILM','FIND','FINE','FINK','FINS','FIRE','FIRM','FIRS',
+    'FISH','FIST','FITS','FIVE','FIZZ','FLAB','FLAG','FLAK','FLAN','FLAP','FLAT','FLAW','FLAX','FLAY','FLEA','FLED',
+    'FLEE','FLEW','FLEX','FLIP','FLIT','FLOE','FLOG','FLOP','FLOW','FLUB','FLUE','FLUX','FOAL','FOAM','FOES','FOGS',
+    'FOGY','FOIL','FOLD','FOLK','FOND','FONT','FOOD','FOOL','FOOT','FORD','FORE','FORK','FORM','FORT','FOUL','FOUR',
+    'FOWL','FOXY','FRAY','FREE','FRET','FROG','FROM','FUEL','FULL','FUME','FUND','FUNK','FURL','FURS','FURY','FUSE',
+    'FUSS','FUZZ',
+    'GAFF','GAGE','GAGS','GAIN','GAIT','GALA','GALE','GALL','GALS','GAME','GANG','GAPE','GAPS','GARB','GASH','GASP',
+    'GATE','GAVE','GAWK','GAZE','GEAR','GEEK','GELD','GELS','GEMS','GENE','GENT','GERM','GETS','GIBE','GIFT','GIGS',
+    'GILD','GILL','GILT','GIRD','GIRL','GIST','GIVE','GLAD','GLEE','GLEN','GLIB','GLOB','GLOM','GLOP','GLOW','GLUE',
+    'GLUG','GLUM','GLUT','GNAT','GNAW','GOAD','GOAL','GOAT','GOBS','GODS','GOER','GOES','GOLD','GOLF','GONE','GONG',
+    'GOOD','GOOF','GORE','GORY','GOSH','GOTH','GOUT','GOWN','GRAB','GRAD','GRAM','GRAY','GREW','GREY','GRID','GRIM',
+    'GRIN','GRIP','GRIT','GROG','GROW','GRUB','GULF','GULL','GULP','GUMS','GUNK','GUNS','GURU','GUSH','GUST','GUTS',
+    'GUYS','GYMS','GYRO',
+    'HACK','HAFT','HAGS','HAIL','HAIR','HALE','HALF','HALL','HALO','HALT','HAMS','HAND','HANG','HANK','HARD','HARE',
+    'HARK','HARM','HARP','HART','HASH','HASP','HATE','HATS','HAUL','HAVE','HAWK','HAYS','HAZE','HAZY','HEAD','HEAL',
+    'HEAP','HEAR','HEAT','HECK','HEED','HEEL','HEFT','HEIR','HELD','HELL','HELM','HELP','HEMP','HEMS','HENS','HERB',
+    'HERD','HERE','HERO','HERS','HEWN','HIDE','HIGH','HIKE','HILL','HILT','HIND','HINT','HIPS','HIRE','HISS','HITS',
+    'HIVE','HOAR','HOAX','HOCK','HOED','HOES','HOGS','HOLD','HOLE','HOLY','HOME','HONE','HONK','HOOD','HOOF','HOOK',
+    'HOOP','HOOT','HOPE','HOPS','HORN','HOSE','HOST','HOTS','HOUR','HOVE','HOWL','HOWS','HUBS','HUED','HUES','HUFF',
+    'HUGE','HUGS','HULA','HULK','HULL','HUMP','HUMS','HUNG','HUNK','HUNT','HURL','HURT','HUSH','HUSK','HUTS','HYMN','HYPE',
+    'IBEX','IBIS','ICED','ICES','ICKY','ICON','IDEA','IDES','IDLE','IDLY','IDOL','IFFY','ILLS','IMPS','INCH','INFO',
+    'INKS','INKY','INNS','INTO','IONS','IOTA','IRIS','IRKS','IRON','ISLE','ITCH','ITEM',
+    'JABS','JACK','JADE','JAGS','JAIL','JAMB','JAMS','JAPE','JARS','JAWS','JAYS','JAZZ','JEAN','JEEP','JEER','JELL',
+    'JERK','JEST','JETS','JIBE','JIBS','JIGS','JILT','JINX','JIVE','JOBS','JOCK','JOGS','JOIN','JOKE','JOLT','JOSH',
+    'JOTS','JOWL','JOYS','JUDO','JUGS','JUKE','JUMP','JUNK','JURY','JUST','JUTE','JUTS',
+    'KALE','KEEL','KEEN','KEEP','KEGS','KELP','KEPT','KERB','KERN','KEYS','KICK','KIDS','KILL','KILN','KILO','KILT',
+    'KIND','KING','KINK','KISS','KITE','KITH','KITS','KIWI','KNEE','KNEW','KNIT','KNOB','KNOT','KNOW','KOAN','KUDU',
+    'LABS','LACE','LACK','LACY','LADE','LADS','LADY','LAGS','LAID','LAIN','LAIR','LAKE','LAMB','LAME','LAMP','LAMS',
+    'LAND','LANE','LANK','LAPS','LARD','LARK','LASH','LASS','LAST','LATE','LATH','LAUD','LAVA','LAVE','LAWN','LAWS',
+    'LAYS','LAZE','LAZY','LEAD','LEAF','LEAK','LEAN','LEAP','LEEK','LEER','LEES','LEFT','LEGS','LEND','LENS','LENT',
+    'LESS','LEST','LETS','LEVY','LIAR','LICE','LICK','LIDS','LIED','LIEN','LIES','LIEU','LIFE','LIFT','LIKE','LILT',
+    'LILY','LIMB','LIME','LIMO','LIMP','LINE','LING','LINK','LINT','LION','LIPS','LISP','LIST','LITE','LIVE','LOAD',
+    'LOAF','LOAM','LOAN','LOBE','LOCH','LOCK','LOCO','LODE','LOFT','LOGO','LOGS','LOIN','LOLL','LONE','LONG','LOOK',
+    'LOOM','LOOP','LOOT','LOPE','LOPS','LORD','LORE','LORN','LOSE','LOSS','LOST','LOTS','LOUD','LOUT','LOVE','LOWS',
+    'LUAU','LUBE','LUCK','LUFF','LUGE','LUGS','LULL','LUMP','LUNA','LUNG','LURE','LURK','LUSH','LUST','LUTE','LUXE','LYNX','LYRE',
+    'MACE','MACH','MACK','MADE','MAGE','MAGI','MAID','MAIL','MAIM','MAIN','MAKE','MALE','MALL','MALT','MAMA','MANE',
+    'MANS','MANY','MAPS','MARE','MARK','MARL','MARS','MART','MASH','MASK','MASS','MAST','MATE','MATH','MATS','MATT',
+    'MAUL','MAYO','MAZE','MAZY','MEAD','MEAL','MEAN','MEAT','MEEK','MEET','MEGA','MELD','MELT','MEME','MEMO','MEND',
+    'MENU','MEOW','MERE','MESA','MESH','MESS','META','METE','MEWL','MICA','MICE','MIDI','MIEN','MIFF','MIKE','MILD',
+    'MILE','MILK','MILL','MIME','MIND','MINE','MINI','MINK','MINT','MINX','MIRE','MIRK','MISS','MIST','MITE','MITT',
+    'MOAN','MOAT','MOBS','MOCK','MODE','MODS','MOIL','MOJO','MOLD','MOLE','MOLL','MOLT','MOMS','MONK','MONO','MOOD',
+    'MOON','MOOR','MOOS','MOOT','MOPE','MOPS','MORE','MORN','MOSS','MOST','MOTE','MOTH','MOTS','MOVE','MOWN','MOWS',
+    'MUCH','MUCK','MUDS','MUFF','MUGS','MULE','MULL','MUMS','MUNG','MURK','MUSE','MUSH','MUSK','MUST','MUTE','MUTT','MYNA','MYTH',
+    'NAAN','NABS','NAGS','NAIF','NAIL','NAME','NAPE','NAPS','NARC','NARY','NAVE','NAVY','NEAP','NEAR','NEAT','NECK',
+    'NEED','NEON','NERD','NEST','NETS','NEWS','NEWT','NEXT','NIBS','NICE','NICK','NIGH','NINE','NIPS','NITE','NITS',
+    'NODE','NODS','NOEL','NOES','NOIR','NONE','NOOK','NOON','NOPE','NORM','NOSE','NOSH','NOSY','NOTE','NOUN','NOVA',
+    'NOWS','NUBS','NUDE','NUKE','NULL','NUMB','NUNS','NUTS',
+    'OAFS','OAKS','OAKY','OARS','OAST','OATH','OATS','OBEY','OBIT','OBOE','ODDS','ODES','ODOR','OFFS','OGLE','OGRE',
+    'OHMS','OILS','OILY','OINK','OKAY','OKRA','OLDS','OLEO','OLIO','OMEN','OMIT','ONCE','ONES','ONLY','ONTO','ONUS',
+    'ONYX','OOPS','OOZE','OOZY','OPAL','OPEN','OPES','OPTS','OPUS','ORAL','ORBS','ORCA','ORCS','ORES','ORZO','OUCH',
+    'OURS','OUST','OUTS','OUZO','OVAL','OVEN','OVER','OVUM','OWED','OWES','OWLS','OWNS','OXEN',
+    'PACE','PACK','PACT','PADS','PAGE','PAID','PAIL','PAIN','PAIR','PALE','PALL','PALM','PALS','PANE','PANG','PANS',
+    'PANT','PAPA','PAPS','PARA','PARD','PARE','PARK','PARS','PART','PASS','PAST','PATE','PATH','PATS','PAVE','PAWL',
+    'PAWN','PAWS','PAYS','PEAK','PEAL','PEAR','PEAS','PEAT','PECK','PEED','PEEK','PEEL','PEEP','PEER','PEGS','PELT',
+    'PEND','PENS','PENT','PEON','PEPS','PERK','PERM','PERT','PESO','PEST','PETS','PEWS','PHEW','PICK','PICS','PIED',
+    'PIER','PIES','PIGS','PIKE','PILE','PILL','PINE','PING','PINK','PINS','PINT','PIPE','PIPS','PITA','PITH','PITS',
+    'PITY','PIXY','PLAN','PLAT','PLAY','PLEA','PLED','PLOD','PLOP','PLOT','PLOW','PLOY','PLUG','PLUM','PLUS','POCK',
+    'PODS','POEM','POET','POKE','POKY','POLE','POLL','POLO','POLY','POMP','POND','PONE','PONG','PONY','POOL','POOR',
+    'POPE','POPS','PORE','PORK','PORT','POSE','POSH','POST','POSY','POTS','POUR','POUT','PRAM','PRAY','PREP','PREY',
+    'PRIG','PRIM','PROD','PROF','PROM','PROP','PROS','PROW','PUBS','PUCE','PUCK','PUFF','PUGS','PUKE','PULL','PULP',
+    'PUMA','PUMP','PUNK','PUNS','PUNT','PUNY','PUPA','PUPS','PURE','PURL','PURR','PUSH','PUTS','PUTT','PYRE',
+    'QUAD','QUAY','QUID','QUIP','QUIT','QUIZ',
+    'RACE','RACK','RACY','RADS','RAFT','RAGA','RAGE','RAGS','RAID','RAIL','RAIN','RAJA','RAKE','RAMP','RAMS','RANG',
+    'RANK','RANT','RAPS','RAPT','RARE','RASH','RASP','RATE','RATS','RAVE','RAWS','RAYS','RAZE','RAZZ','READ','REAL',
+    'REAM','REAP','REAR','RECK','REDO','REDS','REED','REEF','REEK','REEL','REFS','REIN','RELY','REND','RENT','REPO',
+    'REPS','REST','REVS','RHEA','RIBS','RICE','RICH','RICK','RIDE','RIDS','RIFE','RIFF','RIFT','RIGS','RILE','RILL',
+    'RIME','RIMS','RIND','RING','RINK','RIOT','RIPE','RIPS','RISE','RISK','RITE','RITZ','ROAD','ROAM','ROAN','ROAR',
+    'ROBE','ROBS','ROCK','RODE','RODS','ROES','ROIL','ROLE','ROLL','ROMP','ROOD','ROOF','ROOK','ROOM','ROOT','ROPE',
+    'ROPY','ROSE','ROSY','ROTA','ROTE','ROTS','ROUE','ROUT','ROVE','ROWS','RUBS','RUBY','RUCK','RUDE','RUED','RUES',
+    'RUFF','RUGS','RUIN','RULE','RUMP','RUNE','RUNG','RUNS','RUNT','RUSE','RUSH','RUSK','RUST','RUTH','RUTS',
+    'SACK','SACS','SAFE','SAGA','SAGE','SAGO','SAGS','SAID','SAIL','SAKE','SALE','SALT','SAME','SAND','SANE','SANG',
+    'SANK','SANS','SAPS','SARI','SASH','SASS','SATE','SAVE','SAWN','SAWS','SAYS','SCAB','SCAD','SCAM','SCAN','SCAR',
+    'SCAT','SCOT','SCOW','SCUD','SCUM','SEAL','SEAM','SEAR','SEAS','SEAT','SECT','SEED','SEEK','SEEM','SEEN','SEEP',
+    'SEER','SEES','SELF','SELL','SEMI','SEND','SENT','SEPT','SERF','SETS','SEWN','SEWS','SHAD','SHAG','SHAH','SHAM',
+    'SHAW','SHED','SHIM','SHIN','SHIP','SHOD','SHOE','SHOO','SHOP','SHOT','SHOW','SHUN','SHUT','SICK','SIDE','SIFT',
+    'SIGH','SIGN','SILK','SILL','SILO','SILT','SINE','SING','SINK','SINS','SIPS','SIRE','SIRS','SITE','SITS','SIZE',
+    'SKEW','SKID','SKIM','SKIN','SKIP','SKIS','SKIT','SLAB','SLAG','SLAM','SLAP','SLAT','SLAW','SLAY','SLED','SLEW',
+    'SLID','SLIM','SLIP','SLIT','SLOB','SLOE','SLOG','SLOP','SLOT','SLOW','SLUG','SLUM','SLUR','SMOG','SMUG','SNAG',
+    'SNAP','SNIP','SNIT','SNOB','SNOW','SNUB','SNUG','SOAK','SOAP','SOAR','SOBS','SOCK','SODA','SODS','SOFA','SOFT',
+    'SOIL','SOLD','SOLE','SOLO','SOME','SONG','SONS','SOON','SOOT','SOPS','SORE','SORT','SOUL','SOUP','SOUR','SOWN',
+    'SOWS','SOYA','SPAM','SPAN','SPAR','SPAS','SPAT','SPAY','SPEC','SPED','SPEW','SPIN','SPIT','SPOT','SPRY','SPUD',
+    'SPUN','SPUR','STAB','STAG','STAR','STAT','STAY','STEM','STEP','STEW','STIR','STOP','STOW','STUB','STUD','STUN',
+    'SUBS','SUCH','SUCK','SUDS','SUED','SUES','SUET','SUIT','SULK','SUMO','SUMP','SUMS','SUNG','SUNK','SUNS','SURE',
+    'SURF','SWAB','SWAG','SWAM','SWAN','SWAP','SWAT','SWAY','SWIG','SWIM','SWOP','SWUM','SYNC',
+    'TABS','TABU','TACK','TACO','TACT','TAGS','TAIL','TAKE','TALC','TALE','TALK','TALL','TAME','TAMP','TANG','TANK',
+    'TANS','TAPA','TAPE','TAPS','TARE','TARN','TARO','TARP','TARS','TART','TASK','TAUT','TAXI','TEAK','TEAL','TEAM',
+    'TEAR','TEAS','TEAT','TECH','TEED','TEEM','TEEN','TEES','TELL','TEMP','TEND','TENS','TENT','TERM','TERN','TEST',
+    'TEXT','THAN','THAT','THAW','THEE','THEM','THEN','THEY','THIN','THIS','THOU','THRU','THUD','THUG','THUS','TICK',
+    'TICS','TIDE','TIDY','TIED','TIER','TIES','TIFF','TIKE','TILE','TILL','TILT','TIME','TINE','TING','TINS','TINT',
+    'TINY','TIPS','TIRE','TOAD','TOBY','TOED','TOES','TOFF','TOFU','TOGA','TOGS','TOIL','TOLD','TOLL','TOMB','TOME',
+    'TONE','TONG','TONS','TOOK','TOOL','TOOT','TOPE','TOPS','TORE','TORN','TORO','TORT','TORY','TOSS','TOTE','TOTS',
+    'TOUR','TOUT','TOWN','TOWS','TOYS','TRAM','TRAP','TRAY','TREE','TREK','TRIG','TRIM','TRIO','TRIP','TROD','TROT',
+    'TROW','TROY','TRUE','TSAR','TUBA','TUBE','TUBS','TUCK','TUFA','TUFF','TUFT','TUGS','TUNA','TUNE','TUNG','TURF',
+    'TURN','TUSH','TUSK','TUTS','TUTU','TWAS','TWEE','TWIG','TWIN','TWIT','TWOS','TYPE','TYPO','TYRE','TYRO','TZAR',
+    'UGLY','ULNA','UNDO','UNIT','UNTO','UPON','URGE','URNS','USED','USER','USES',
+    'VAIN','VALE','VAMP','VANE','VARY','VASE','VAST','VEAL','VEER','VEIL','VEIN','VEND','VENT','VERB','VERY','VEST',
+    'VETO','VETS','VIAL','VIBE','VICE','VIEW','VILE','VINE','VISA','VISE','VOID','VOLT','VOTE','VOWS',
+    'WADE','WADS','WAFT','WAGE','WAGS','WAIF','WAIL','WAIT','WAKE','WALK','WALL','WAND','WANE','WANT','WARD','WARE',
+    'WARM','WARN','WARP','WARS','WART','WARY','WASH','WASP','WATT','WAVE','WAVY','WAXY','WAYS','WEAK','WEAL','WEAN',
+    'WEAR','WEBS','WEDS','WEED','WEEK','WEEP','WEIR','WELD','WELL','WELT','WEND','WENT','WEPT','WERE','WEST','WETS',
+    'WHAM','WHAT','WHEN','WHET','WHEW','WHEY','WHIG','WHIM','WHIP','WHIR','WHIT','WHIZ','WHOA','WHOM','WICK','WIDE',
+    'WIFE','WIGS','WILD','WILE','WILL','WILT','WILY','WIMP','WIND','WINE','WING','WINK','WINS','WIPE','WIRE','WIRY',
+    'WISE','WISH','WISP','WITH','WITS','WOES','WOKE','WOLF','WOMB','WONT','WOOD','WOOF','WOOL','WOOS','WORD','WORE',
+    'WORK','WORM','WORN','WORT','WOVE','WRAP','WREN','WRIT',
+    'YACK','YAKS','YAMS','YANK','YAPS','YARD','YARN','YAWL','YAWN','YAWS','YEAH','YEAR','YEAS','YELL','YELP','YENS',
+    'YETI','YEWS','YIPS','YOGA','YOGI','YOKE','YOLK','YOND','YORE','YOUR','YOWL','YUAN','YULE','YURT',
+    'ZANY','ZAPS','ZEAL','ZEBU','ZEDS','ZERO','ZEST','ZETA','ZINC','ZINE','ZING','ZIPS','ZONE','ZOOM','ZOOS'
+  ];
+
+  const WORDS_5 = [
+    // Curated common 5-letter English vocabulary covering all 5-letter ladders & rich neighbors
+    'ABIDE','ABOUT','ABOVE','ACORN','ACRID','ACTOR','ACUTE','ADMIT','ADOPT','ADULT','AFTER','AGAIN','AGENT','AGILE',
+    'AGREE','AHEAD','AIMED','ALARM','ALBUM','ALERT','ALIEN','ALIGN','ALIKE','ALIVE','ALLEY','ALLOW','ALLOY','ALONE',
+    'ALONG','ALOOF','ALOUD','ALPHA','ALTAR','ALTER','AMBER','AMEND','AMISS','AMONG','AMPLE','AMUSE','ANGEL','ANGER',
+    'ANGLE','ANGRY','ANGST','ANKLE','ANNEX','ANNOY','ANVIL','APART','APPLE','APPLY','APRON','APTLY','ARBOR','ARENA',
+    'ARGUE','ARISE','ARMOR','AROMA','AROSE','ARRAY','ARROW','ASHEN','ASIDE','ASKED','ASPEN','ASSET','ATLAS','ATOLL',
+    'ATONE','ATTIC','AUDIO','AUDIT','AVAIL','AVERT','AVOID','AWAIT','AWAKE','AWARD','AWARE','AWASH','AWFUL','AWOKE','AXIOM','AZURE',
+    'BACON','BADGE','BADLY','BAGEL','BAGGY','BAKER','BALMY','BANAL','BANJO','BARGE','BARON','BASAL','BASIC','BASIL',
+    'BASIN','BASIS','BASTE','BATCH','BATHE','BATON','BATTY','BAYOU','BEACH','BEADY','BEARD','BEAST','BEECH','BEEFY',
+    'BEGAN','BEGET','BEGIN','BEGUN','BEING','BELCH','BELIE','BELLE','BELLY','BELOW','BENCH','BERET','BERRY','BERTH',
+    'BESET','BEVEL','BEZEL','BIBLE','BICEP','BIGOT','BIJOU','BIKER','BINGE','BINGO','BIOME','BIRCH','BIRTH','BISON',
+    'BLACK','BLADE','BLAME','BLAND','BLANK','BLARE','BLAST','BLAZE','BLEAK','BLEAT','BLEED','BLEEP','BLEND','BLESS',
+    'BLIMP','BLIND','BLINK','BLISS','BLITZ','BLOAT','BLOCK','BLOKE','BLOND','BLOOD','BLOOM','BLOWN','BLUER','BLUFF',
+    'BLUNT','BLURB','BLURT','BLUSH','BOARD','BOAST','BONEY','BONGO','BONUS','BOOST','BOOTH','BOOTY','BOOZE','BORNE',
+    'BOSSY','BOTCH','BOUGH','BOUND','BOWEL','BOWLS','BOXER','BRACE','BRAID','BRAIN','BRAKE','BRAND','BRASH','BRASS',
+    'BRAVE','BRAVO','BRAWL','BRAWN','BREAD','BREAK','BREED','BRIAR','BRIBE','BRICK','BRIDE','BRIEF','BRINE','BRING',
+    'BRINK','BRINY','BRISK','BROAD','BROIL','BROKE','BROOD','BROOK','BROOM','BROTH','BROWN','BRUNT','BRUSH','BRUTE',
+    'BUDDY','BUDGE','BUGGY','BUGLE','BUILD','BUILT','BULGE','BULKY','BULLY','BUNCH','BUNNY','BURLY','BURNT','BURST',
+    'BUSHY','BUTTE','BUYER','BYLAW',
+    'CABAL','CABIN','CABLE','CACAO','CACHE','CACTI','CADDY','CADET','CAGEY','CAIRN','CAMEL','CAMEO','CANAL','CANDY',
+    'CANNY','CANOE','CANON','CAPER','CARAT','CARGO','CAROL','CARRY','CARVE','CASTE','CATCH','CATER','CAULK','CAUSE',
+    'CEASE','CEDAR','CELLO','CHAFE','CHAFF','CHAIN','CHAIR','CHALK','CHAMP','CHANT','CHAOS','CHARD','CHARM','CHART',
+    'CHASE','CHASM','CHEAP','CHEAT','CHECK','CHEEK','CHEER','CHESS','CHEST','CHICK','CHIDE','CHIEF','CHILD','CHILI',
+    'CHILL','CHIME','CHINA','CHIRP','CHIVE','CHOCK','CHOIR','CHOKE','CHORD','CHORE','CHOSE','CHUCK','CHUMP','CHUNK',
+    'CHURN','CHUTE','CIDER','CIGAR','CINCH','CIRCA','CIVIC','CIVIL','CLACK','CLAIM','CLAMP','CLANG','CLANK','CLASH',
+    'CLASP','CLASS','CLEAN','CLEAR','CLEAT','CLEFT','CLERK','CLICK','CLIFF','CLIMB','CLING','CLINK','CLOAK','CLOCK',
+    'CLONE','CLOSE','CLOTH','CLOUD','CLOUT','CLOVE','CLOWN','CLUBS','CLUCK','CLUMP','CLUNG','COACH','COAST','COBRA',
+    'COCOA','COLON','COLOR','COMET','COMFY','COMIC','COMMA','CONCH','CONDO','CONIC','CORAL','CORNY','COUCH','COUGH',
+    'COULD','COUNT','COUPE','COURT','COVEN','COVER','COVET','COVEY','COWER','CRACK','CRAFT','CRAMP','CRANE','CRANK',
+    'CRASH','CRASS','CRATE','CRAVE','CRAWL','CRAZE','CRAZY','CREAK','CREAM','CREDO','CREED','CREEK','CREEP','CREPE',
+    'CREPT','CRESS','CREST','CRICK','CRIED','CRIER','CRIME','CRIMP','CRISP','CROAK','CROCK','CRONE','CRONY','CROOK',
+    'CROSS','CROWD','CROWN','CRUDE','CRUEL','CRUMB','CRUSH','CRUST','CRYPT','CUBIC','CUMIN','CURIO','CURLY','CURRY',
+    'CURSE','CURVE','CURVY','CYBER','CYCLE','CYNIC',
+    'DADDY','DAILY','DAIRY','DAISY','DALLY','DANCE','DANDY','DATUM','DAUNT','DEALT','DEARY','DEATH','DEBIT','DEBUG',
+    'DEBUT','DECAL','DECAY','DECOR','DECOY','DECRY','DEFER','DEITY','DELAY','DELTA','DELVE','DEMON','DEMUR','DENIM',
+    'DENSE','DEPOT','DEPTH','DERBY','DETER','DETOX','DEUCE','DEVIL','DIARY','DICEY','DIGIT','DIMLY','DINER','DINGO',
+    'DINGY','DIODE','DIRGE','DIRTY','DISCO','DITCH','DITTO','DITTY','DIVER','DIZZY','DODGE','DODGY','DOGMA','DOING',
+    'DOLLY','DONOR','DONUT','DOUBT','DOUGH','DOUSE','DOWDY','DOWEL','DOWNY','DOWRY','DOZEN','DRAFT','DRAIN','DRAKE',
+    'DRAMA','DRANK','DRAPE','DRAWL','DRAWN','DREAD','DREAM','DRESS','DRIED','DRIER','DRIFT','DRILL','DRINK','DRIVE',
+    'DROLL','DRONE','DROOL','DROOP','DROSS','DROVE','DROWN','DRUID','DRUNK','DRYER','DUCHY','DUCKY','DUMMY','DUMPY',
+    'DUNCE','DUSKY','DUSTY','DUVET','DWARF','DWELL','DWELT','DYING',
+    'EAGER','EAGLE','EARLY','EARTH','EASEL','EATEN','EATER','EBONY','EDICT','EDIFY','EERIE','EGRET','EIGHT','EJECT',
+    'ELATE','ELBOW','ELDER','ELECT','ELEGY','ELFIN','ELITE','ELOPE','ELUDE','EMAIL','EMBED','EMBER','EMPTY','ENACT',
+    'ENDOW','ENEMY','ENJOY','ENNUI','ENSUE','ENTER','ENTRY','ENVOY','EPOCH','EPOXY','EQUAL','EQUIP','ERASE','ERECT',
+    'ERODE','ERROR','ERUPT','ESSAY','ESTER','ETHER','ETHIC','ETHOS','ETUDE','EVADE','EVENT','EVERY','EVICT','EVOKE',
+    'EXACT','EXALT','EXCEL','EXERT','EXILE','EXIST','EXPEL','EXTOL','EXTRA','EXULT',
+    'FABLE','FACET','FAINT','FAIRY','FAITH','FALSE','FANCY','FARCE','FATAL','FATTY','FAULT','FAUNA','FAVOR','FEAST',
+    'FEIGN','FELLA','FELON','FEMUR','FENCE','FERAL','FERRY','FETAL','FETCH','FETID','FEVER','FEWER','FIBER','FICUS',
+    'FIELD','FIEND','FIERY','FIFTH','FIFTY','FIGHT','FILER','FILET','FILLY','FILMY','FILTH','FINAL','FINCH','FINER',
+    'FIRST','FISHY','FIXER','FIZZY','FJORD','FLACK','FLAIL','FLAIR','FLAKE','FLAKY','FLAME','FLANK','FLARE','FLASH',
+    'FLASK','FLECK','FLEET','FLESH','FLICK','FLIER','FLING','FLINT','FLIRT','FLOAT','FLOCK','FLOOD','FLOOR','FLORA',
+    'FLOSS','FLOUR','FLOUT','FLOWN','FLUFF','FLUID','FLUKE','FLUME','FLUNG','FLUNK','FLUSH','FLUTE','FLYER','FOAMY',
+    'FOCAL','FOCUS','FOGGY','FOIST','FOLIO','FOLLY','FORAY','FORCE','FORGE','FORGO','FORTE','FORTH','FORTY','FORUM',
+    'FOUND','FOUNT','FOYER','FRAIL','FRAME','FRANK','FRAUD','FREAK','FREED','FREER','FRESH','FRIAR','FRIED','FRILL',
+    'FRISK','FROCK','FROND','FRONT','FROST','FROTH','FROWN','FROZE','FRUIT','FUDGE','FUGUE','FULLY','FUNGI','FUNKY',
+    'FUNNY','FUROR','FURRY','FUSSY','FUZZY',
+    'GABLE','GAFFE','GAMER','GAMMA','GAMUT','GASSY','GAUDY','GAUGE','GAUNT','GAUZE','GAVEL','GAWKY','GAZER','GECKO',
+    'GEEKY','GEESE','GENIE','GENRE','GHOST','GHOUL','GIANT','GIDDY','GIRTH','GIVEN','GIVER','GLADE','GLAND','GLARE',
+    'GLASS','GLAZE','GLEAM','GLEAN','GLIDE','GLINT','GLOAT','GLOBE','GLOOM','GLORY','GLOSS','GLOVE','GLYPH','GNASH',
+    'GNOME','GODLY','GOING','GOLEM','GOLLY','GONER','GOODY','GOOEY','GOOFY','GOOSE','GORGE','GOUGE','GOURD','GRACE',
+    'GRADE','GRAFT','GRAIL','GRAIN','GRAND','GRANT','GRAPE','GRAPH','GRASP','GRASS','GRATE','GRAVE','GRAVY','GRAZE',
+    'GREAT','GREED','GREEN','GREET','GRIEF','GRILL','GRIME','GRIMY','GRIND','GRIPE','GROAN','GROIN','GROOM','GROPE',
+    'GROSS','GROUP','GROUT','GROVE','GROWL','GROWN','GRUEL','GRUFF','GRUNT','GUARD','GUAVA','GUESS','GUEST','GUIDE',
+    'GUILD','GUILE','GUILT','GUISE','GULCH','GULLY','GUMBO','GUMMY','GUPPY','GUSTO','GUSTY',
+    'HABIT','HAIRY','HALVE','HANDY','HAPPY','HARDY','HARPY','HARSH','HASTE','HASTY','HATCH','HATER','HAUNT','HAUTE',
+    'HAVEN','HAVOC','HAZEL','HEADY','HEARD','HEART','HEATH','HEAVE','HEAVY','HEDGE','HEFTY','HEIST','HELIX','HELLO',
+    'HENCE','HERON','HILLY','HINGE','HIPPO','HITCH','HOARD','HOBBY','HOIST','HOLLY','HOMER','HONEY','HONOR','HORDE',
+    'HORSE','HOTEL','HOTLY','HOUND','HOUSE','HOVEL','HOVER','HOWDY','HUMAN','HUMID','HUMOR','HUMUS','HUNCH','HURRY',
+    'HUSKY','HUTCH','HYDRO','HYENA','HYPER',
+    'ICILY','ICING','IDEAL','IDIOM','IDLER','IDYLL','IGLOO','IMAGE','IMBUE','IMPEL','IMPLY','INANE','INBOX','INCUR',
+    'INDEX','INEPT','INERT','INFER','INGOT','INLAY','INLET','INNER','INPUT','INTER','INTRO','IONIC','IRATE','IRONY',
+    'ISLET','ISSUE','ITCHY','IVORY',
+    'JAUNT','JAZZY','JELLY','JERKY','JETTY','JEWEL','JIFFY','JOINT','JOIST','JOKER','JOLLY','JOUST','JUDGE','JUICE',
+    'JUICY','JUMBO','JUMPY','JUNTA','JUROR',
+    'KAPPA','KARMA','KAYAK','KEBAB','KHAKI','KIOSK','KITTY','KNACK','KNAVE','KNEAD','KNEED','KNEEL','KNELT','KNIFE',
+    'KNOCK','KNOLL','KNOWN','KOALA','KRILL',
+    'LABEL','LABOR','LADEN','LADLE','LAGER','LANCE','LANKY','LAPEL','LAPSE','LARCH','LARGE','LARVA','LASSO','LATCH',
+    'LATER','LATHE','LATTE','LAUGH','LAYER','LEACH','LEAFY','LEAKY','LEANT','LEAPT','LEARN','LEASE','LEASH','LEAST',
+    'LEAVE','LEDGE','LEECH','LEERY','LEFTY','LEGAL','LEMON','LEMUR','LEVEL','LEVER','LIBEL','LIEGE','LIGHT','LIKEN',
+    'LILAC','LIMBO','LIMIT','LINEN','LINER','LINGO','LIPID','LITHE','LIVER','LIVID','LLAMA','LOAMY','LOATH','LOBBY',
+    'LOCAL','LOCUS','LODGE','LOFTY','LOGIC','LOGIN','LOOPY','LOOSE','LORRY','LOSER','LOUSE','LOUSY','LOVER','LOWER',
+    'LOWLY','LOYAL','LUCID','LUCKY','LUMEN','LUMPY','LUNAR','LUNCH','LUNGE','LURCH','LURID','LYING','LYMPH','LYRIC',
+    'MACAW','MACHO','MACRO','MADAM','MADLY','MAGIC','MAGMA','MAIZE','MAJOR','MAKER','MAMBO','MANGA','MANGO','MANIA',
+    'MANIC','MANLY','MANOR','MAPLE','MARCH','MARRY','MARSH','MASON','MATCH','MAUVE','MAXIM','MAYBE','MAYOR','MEALY',
+    'MEANT','MEATY','MEDAL','MEDIA','MEDIC','MELEE','MELON','MERCY','MERGE','MERIT','MERRY','METAL','METER','METRO',
+    'MICRO','MIDGE','MIDST','MIGHT','MILKY','MIMIC','MINCE','MINER','MINIM','MINOR','MINTY','MINUS','MIRTH','MISER',
+    'MOCHA','MODAL','MODEL','MODEM','MOGUL','MOIST','MOLAR','MOLDY','MONEY','MONTH','MOODY','MOOSE','MORAL','MORPH',
+    'MOSSY','MOTEL','MOTIF','MOTOR','MOTTO','MOULT','MOUND','MOUNT','MOURN','MOUSE','MOUTH','MOVER','MOVIE','MOWER',
+    'MUCKY','MUDDY','MULCH','MUMMY','MUNCH','MURAL','MURKY','MUSHY','MUSIC','MUSKY','MUSTY','MYRRH',
+    'NADIR','NAIVE','NANNY','NASAL','NASTY','NATAL','NAVAL','NAVEL','NEEDY','NEIGH','NERDY','NERVE','NEVER','NEWER',
+    'NEWEL','NEWLY','NICER','NICHE','NIECE','NIGHT','NINJA','NINTH','NOBLE','NOBLY','NODAL','NOISE','NOISY','NOMAD',
+    'NOOSE','NORTH','NOSEY','NOTCH','NOVEL','NUDGE','NURSE','NUTTY','NYLON','NYMPH',
+    'OAKEN','OCCUR','OCEAN','OCTAL','OCTET','ODDER','ODDLY','OFFER','OFTEN','OLDEN','OLDER','OLIVE','OMBRE','OMEGA',
+    'ONION','ONSET','OPERA','OPINE','OPTIC','ORBIT','ORDER','ORGAN','OTHER','OTTER','OUGHT','OUNCE','OUTDO','OUTER',
+    'OUTGO','OVARY','OVATE','OVERT','OVOID','OWING','OWNER','OXIDE','OZONE',
+    'PAGAN','PAINT','PALER','PANEL','PANIC','PANSY','PAPAL','PAPER','PARCH','PARER','PARKA','PARRY','PARSE','PARTY',
+    'PASTA','PASTE','PASTY','PATCH','PATIO','PAUSE','PAYEE','PAYER','PEACE','PEACH','PEARL','PECAN','PEDAL','PENAL',
+    'PENCE','PENNE','PENNY','PERCH','PERIL','PERKY','PESKY','PESTO','PETAL','PETTY','PHASE','PHONE','PHONY','PHOTO',
+    'PIANO','PICKY','PIECE','PIETY','PIGGY','PILOT','PINCH','PINEY','PINKY','PINTO','PIPER','PIQUE','PITCH','PITHY',
+    'PIVOT','PIXEL','PIXIE','PIZZA','PLACE','PLAID','PLAIN','PLAIT','PLANE','PLANK','PLANT','PLATE','PLAZA','PLEAD',
+    'PLEAT','PLIED','PLIER','PLUCK','PLUMB','PLUME','PLUMP','PLUNK','PLUSH','POESY','POINT','POISE','POKER','POLAR',
+    'POLKA','POLYP','POOCH','POPPY','PORCH','POSER','POSIT','POSSE','POUCH','POUND','POUTY','POWER','PRANCE','PRANK',
+    'PRAWN','PREEN','PRESS','PRICE','PRIDE','PRIED','PRIME','PRIMO','PRINT','PRIOR','PRISM','PRIVY','PRIZE','PROBE',
+    'PRONE','PRONG','PROOF','PROSE','PROUD','PROVE','PROWL','PROXY','PRUDE','PRUNE','PSALM','PUDGY','PUFFY','PULPY',
+    'PULSE','PUNCH','PUPAL','PUPIL','PUPPY','PUREE','PURER','PURGE','PURSE','PUSHY','PUTTY',
+    'QUACK','QUAIL','QUAKE','QUALM','QUARK','QUART','QUASH','QUASI','QUEEN','QUELL','QUERY','QUEST','QUEUE','QUICK',
+    'QUIET','QUILL','QUILT','QUIRK','QUITE','QUOTA','QUOTE','QUOTH',
+    'RABBI','RABID','RACER','RADAR','RADII','RADIO','RAINY','RAISE','RALLY','RAMEN','RANCH','RANGE','RAPID','RARER',
+    'RASPY','RATIO','RATTY','RAVEN','RAYON','RAZOR','REACH','REACT','READY','REALM','REARM','REBAR','REBEL','REBUS',
+    'REBUT','RECAP','RECUR','REEDY','REFER','REFIT','REGAL','REHAB','REIGN','RELAX','RELAY','RELIC','REMIT','RENAL',
+    'RENEW','REPAY','REPEL','REPLY','RERUN','RESET','RESIN','RETRO','RETRY','REUSE','REVEL','REVUE','RHINO','RHYME',
+    'RIDER','RIDGE','RIFLE','RIGHT','RIGID','RIGOR','RINSE','RIPEN','RIPER','RISEN','RISER','RISKY','RIVAL','RIVER',
+    'RIVET','ROACH','ROAST','ROBIN','ROBOT','ROCKY','RODEO','ROGUE','ROOMY','ROOST','ROTOR','ROUGE','ROUGH','ROUND',
+    'ROUSE','ROUTE','ROVER','ROWDY','ROWER','ROYAL','RUDDY','RUDER','RUGBY','RULER','RUMBA','RUMOR','RUNNY','RUPEE','RURAL','RUSTY',
+    'SABLE','SADLY','SAFER','SAINT','SALAD','SALLY','SALON','SALSA','SALTY','SALVE','SALVO','SANDY','SANER','SAPPY',
+    'SASSY','SATIN','SAUCE','SAUCY','SAUNA','SAUTE','SAVOR','SAVOY','SAVVY','SCALD','SCALE','SCALP','SCALY','SCAMP',
+    'SCANT','SCARE','SCARF','SCARY','SCENE','SCENT','SCION','SCOFF','SCOLD','SCONE','SCOOP','SCOOT','SCOPE','SCORE',
+    'SCORN','SCOUR','SCOUT','SCOWL','SCRAM','SCRAP','SCREE','SCREW','SCRUB','SCRUM','SCUBA','SEDAN','SEEDY','SEGUE',
+    'SEIZE','SENSE','SEPIA','SERIF','SERUM','SERVE','SETUP','SEVEN','SEVER','SEWER','SHACK','SHADE','SHADY','SHAFT',
+    'SHAKE','SHAKY','SHALE','SHALL','SHALT','SHAME','SHANK','SHAPE','SHARD','SHARE','SHARK','SHARP','SHAVE','SHAWL',
+    'SHEAF','SHEAR','SHEEN','SHEEP','SHEER','SHEET','SHELF','SHELL','SHIED','SHIFT','SHINE','SHINY','SHIRE','SHIRK',
+    'SHIRT','SHOAL','SHOCK','SHONE','SHOOK','SHOOT','SHORE','SHORN','SHORT','SHOUT','SHOVE','SHOWN','SHOWY','SHREW',
+    'SHRUB','SHRUG','SHUCK','SHUNT','SHUSH','SHYLY','SIEGE','SIEVE','SIGHT','SIGMA','SILKY','SILLY','SINCE','SINEW',
+    'SINGE','SIREN','SIXTH','SIXTY','SKATE','SKIER','SKIFF','SKILL','SKIMP','SKIRT','SKULK','SKULL','SKUNK','SLACK',
+    'SLAIN','SLANG','SLANT','SLASH','SLATE','SLAVE','SLEEK','SLEEP','SLEET','SLEPT','SLICE','SLICK','SLIDE','SLIME',
+    'SLIMY','SLING','SLINK','SLOOP','SLOPE','SLOSH','SLOTH','SLUMP','SLUNG','SLUNK','SLURP','SLUSH','SLYLY','SMACK',
+    'SMALL','SMART','SMASH','SMEAR','SMELL','SMELT','SMILE','SMIRK','SMITE','SMITH','SMOCK','SMOKE','SMOKY','SMOTE',
+    'SNACK','SNAIL','SNAKE','SNAKY','SNAPS','SNARE','SNARL','SNEAK','SNEER','SNIDE','SNIFF','SNIPE','SNOOP','SNOOT',
+    'SNORE','SNORT','SNOUT','SNOWY','SNUCK','SNUFF','SOAPY','SOBER','SOGGY','SOLAR','SOLID','SOLVE','SONAR','SONIC',
+    'SOOTH','SOOTY','SORRY','SOUND','SOUSE','SOUTH','SOWER','SPACE','SPADE','SPARE','SPARK','SPASM','SPAWN','SPEAK',
+    'SPEAR','SPECK','SPEED','SPELL','SPELT','SPEND','SPENT','SPICE','SPICY','SPIED','SPIEL','SPIKE','SPIKY','SPILL',
+    'SPILT','SPINE','SPINY','SPIRE','SPITE','SPLAT','SPLIT','SPOIL','SPOKE','SPOOF','SPOOK','SPOOL','SPOON','SPORE',
+    'SPORT','SPOUT','SPRAY','SPREE','SPRIG','SPUNK','SPURN','SPURT','SQUAD','SQUAT','SQUIB','STACK','STAFF','STAGE',
+    'STAID','STAIN','STAIR','STAKE','STALE','STALK','STALL','STAMP','STAND','STANK','STARE','STARK','START','STASH',
+    'STATE','STAVE','STEAD','STEAK','STEAL','STEAM','STEED','STEEL','STEEP','STEER','STEIN','STERN','STICK','STIFF',
+    'STILE','STILL','STILT','STING','STINK','STINT','STOCK','STOIC','STOKE','STOLE','STOMP','STONE','STONY','STOOD',
+    'STOOL','STOOP','STORE','STORK','STORM','STORY','STOUT','STOVE','STRAP','STRAW','STRAY','STRIP','STRUT','STUCK',
+    'STUDY','STUFF','STUMP','STUNG','STUNK','STUNT','STYLE','SUAVE','SUGAR','SUING','SUITE','SULKY','SULLY','SUMAC',
+    'SUNNY','SUPER','SURER','SURGE','SURLY','SUSHI','SWAIN','SWAMI','SWAMP','SWARM','SWASH','SWATH','SWEAR','SWEAT',
+    'SWEEP','SWEET','SWELL','SWEPT','SWIFT','SWILL','SWINE','SWING','SWIRL','SWISH','SWOON','SWOOP','SWORD','SWORE',
+    'SWORN','SWUNG','SYNOD','SYRUP',
+    'TABBY','TABLE','TABOO','TACIT','TACKY','TAFFY','TAINT','TAKEN','TAKER','TALLY','TALON','TAMER','TANGO','TANGY',
+    'TAPER','TAPIR','TARDY','TAROT','TASTE','TASTY','TATTY','TAUNT','TAWNY','TEACH','TEARY','TEASE','TEDDY','TEETH',
+    'TEMPO','TENET','TENOR','TENSE','TENTH','TEPEE','TEPID','TERRA','TERSE','TESTY','THANK','THEFT','THEIR','THEME',
+    'THERE','THESE','THETA','THICK','THIEF','THIGH','THING','THINK','THIRD','THORN','THOSE','THREE','THREW','THROB',
+    'THROW','THRUM','THUMB','THUMP','THYME','TIARA','TIBIA','TIDAL','TIGER','TIGHT','TILDE','TIMER','TIMID','TIPSY',
+    'TITAN','TITHE','TITLE','TOAST','TODAY','TODDY','TOKEN','TONAL','TONIC','TOOTH','TOPAZ','TOPIC','TORCH','TORSO',
+    'TORUS','TOTAL','TOTEM','TOUCH','TOUGH','TOWEL','TOWER','TOXIC','TOXIN','TRACE','TRACK','TRACT','TRADE','TRAIL',
+    'TRAIN','TRAIT','TRAMP','TRASH','TRAWL','TREAD','TREAT','TREED','TREES','TREND','TRIAD','TRIAL','TRIBE','TRICE',
+    'TRICK','TRIED','TRILL','TRIPE','TRITE','TROLL','TROOP','TROPE','TROTH','TROUT','TROVE','TRUCE','TRUCK','TRUER',
+    'TRULY','TRUMP','TRUNK','TRUSS','TRUST','TRUTH','TRYST','TUBAL','TUBER','TULIP','TULLE','TUMOR','TUNIC','TURBO',
+    'TUTOR','TWANG','TWEAK','TWEED','TWEET','TWICE','TWINE','TWIRL','TWIST','TWIXT','TYING',
+    'UDDER','ULCER','ULTRA','UMBER','UMBRA','UNCLE','UNCUT','UNDER','UNDID','UNDUE','UNFED','UNFIT','UNIFY','UNION',
+    'UNITE','UNITY','UNLIT','UNMET','UNSET','UNTIE','UNTIL','UNWED','UNZIP','UPPER','UPSET','URBAN','USAGE','USHER',
+    'USING','USUAL','USURP','UTILE','UTTER',
+    'VAGUE','VALET','VALID','VALOR','VALUE','VALVE','VAPID','VAPOR','VAULT','VAUNT','VEGAN','VENOM','VENUE','VERGE',
+    'VERSE','VERSO','VERVE','VICAR','VIDEO','VIGIL','VIGOR','VILLA','VINYL','VIOLA','VIPER','VIRAL','VIRUS','VISIT',
+    'VISOR','VISTA','VITAL','VIVID','VIXEN','VOCAL','VODKA','VOGUE','VOICE','VOILA','VOMIT','VOTER','VOUCH','VOWEL','VYING',
+    'WACKY','WAFER','WAGER','WAGON','WAIST','WAIVE','WALTZ','WARTY','WASTE','WATCH','WATER','WAVER','WAXEN','WEARY',
+    'WEAVE','WEDGE','WEEDY','WEIGH','WEIRD','WHACK','WHALE','WHARF','WHEAT','WHEEL','WHELP','WHERE','WHICH','WHIFF',
+    'WHILE','WHINE','WHINY','WHIRL','WHISK','WHITE','WHOLE','WHOOP','WHOSE','WIDEN','WIDER','WIDOW','WIDTH','WIELD',
+    'WIGHT','WILLY','WIMPY','WINCE','WINCH','WINDS','WINDY','WIPER','WISER','WISPY','WITCH','WITTY','WOKEN','WOMAN',
+    'WOMEN','WOODS','WOODY','WOOER','WOOLY','WOOZY','WORDY','WORLD','WORRY','WORSE','WORST','WORTH','WOULD','WOUND',
+    'WOVEN','WRACK','WRATH','WREAK','WRECK','WREST','WRING','WRIST','WRITE','WRONG','WROTE','WRUNG','WRYLY',
+    'YACHT','YEARN','YEAST','YIELD','YOUNG','YOUTH','ZEBRA','ZESTY','ZONAL'
+  ];
+
+  const DICT_4 = new Set(WORDS_4.filter(w => /^[A-Z]{4}$/.test(w)));
+  const DICT_5 = new Set(WORDS_5.filter(w => /^[A-Z]{5}$/.test(w)));
+
+  function getDictForLength(len) {
+    return len === 4 ? DICT_4 : DICT_5;
+  }
+
+  // =========================================================================
+  // 2. SIX HANDCRAFTED PUZZLES WITH VERIFIED OPTIMAL CHAINS
+  // =========================================================================
+  const PUZZLES = [
+    {
+      id: 1,
+      start: 'COLD',
+      target: 'WARM',
+      par: 4,
+      solution: ['COLD', 'CORD', 'WORD', 'WORM', 'WARM'],
+      tag: 'CLASSIC'
+    },
+    {
+      id: 2,
+      start: 'HEAD',
+      target: 'TAIL',
+      par: 5,
+      solution: ['HEAD', 'HEAL', 'TEAL', 'TELL', 'TALL', 'TAIL'],
+      tag: 'AGILE'
+    },
+    {
+      id: 3,
+      start: 'MIND',
+      target: 'SOUL',
+      par: 6,
+      solution: ['MIND', 'FIND', 'FOND', 'FOOD', 'FOOL', 'FOUL', 'SOUL'],
+      tag: 'DEEP'
+    },
+    {
+      id: 4,
+      start: 'STONE',
+      target: 'SHADE',
+      par: 4,
+      solution: ['STONE', 'SHONE', 'SHORE', 'SHARE', 'SHADE'],
+      tag: '5-LETTER'
+    },
+    {
+      id: 5,
+      start: 'FLOUR',
+      target: 'BREAD',
+      par: 6,
+      solution: ['FLOUR', 'FLOOR', 'FLOOD', 'BLOOD', 'BROOD', 'BROAD', 'BREAD'],
+      tag: 'ARTISAN'
+    },
+    {
+      id: 6,
+      start: 'SLEEP',
+      target: 'DREAM',
+      par: 6,
+      solution: ['SLEEP', 'BLEEP', 'BLEED', 'BREED', 'BREAD', 'DREAD', 'DREAM'],
+      tag: 'FINALE'
+    }
+  ];
+
+  const ROUND_SECONDS = 90;
+  const INVALID_PENALTY_SEC = 3;
+  const HINT_COST_PTS = 75;
+  const STREAK_STEPS = [1.0, 1.25, 1.5, 2.0, 2.5, 3.0];
+
+  // =========================================================================
+  // 3. WEBAUDIO SOUND ENGINE (ZERO EXTERNAL FILES)
+  // =========================================================================
+  const Sound = (() => {
+    let ctx = null;
+    let muted = false;
+
+    function ensureCtx() {
+      if (muted) return null;
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        try { ctx = new AudioCtx(); } catch { return null; }
+      }
+      if (ctx.state === 'suspended') {
+        try { ctx.resume(); } catch {}
+      }
+      return ctx;
+    }
+
+    function tone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0, freqEnd = null) {
+      const c = ensureCtx();
+      if (!c) return;
+      try {
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (freqEnd !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch {}
+    }
+
+    return {
+      isMuted: () => muted,
+      toggleMute() {
+        muted = !muted;
+        if (!muted) tone(520, 0.06, 'triangle', 0.06);
+        return muted;
+      },
+      tap() { tone(440, 0.04, 'triangle', 0.05, 0, 520); },
+      leap(stepIndex) {
+        const base = 420 + Math.min(stepIndex, 8) * 35;
+        tone(base, 0.09, 'triangle', 0.09, 0);
+        tone(base * 1.25, 0.14, 'sine', 0.09, 0.06);
+      },
+      invalid() {
+        tone(170, 0.12, 'sawtooth', 0.07, 0, 125);
+        tone(135, 0.14, 'sawtooth', 0.07, 0.10, 95);
+      },
+      hint() {
+        tone(660, 0.10, 'sine', 0.07, 0);
+        tone(880, 0.16, 'sine', 0.07, 0.07);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          tone(f, 0.18, 'triangle', 0.09, idx * 0.07);
+        });
+      },
+      timeout() {
+        tone(330, 0.16, 'sawtooth', 0.06, 0, 220);
+        tone(210, 0.28, 'sawtooth', 0.06, 0.15, 130);
+      },
+      tick() { tone(780, 0.03, 'sine', 0.03); }
+    };
+  })();
+
+  // =========================================================================
+  // 4. BFS SHORTEST-PATH SOLVER FOR DYNAMIC HINTS
+  // =========================================================================
+  function findShortestPath(start, target) {
+    const dict = getDictForLength(start.length);
+    if (start === target) return [start];
+    const queue = [[start]];
+    const visited = new Set([start]);
+    let head = 0;
+    while (head < queue.length) {
+      const path = queue[head++];
+      const cur = path[path.length - 1];
+      for (let i = 0; i < cur.length; i++) {
+        for (let code = 65; code <= 90; code++) {
+          const ch = String.fromCharCode(code);
+          if (ch === cur[i]) continue;
+          const next = cur.slice(0, i) + ch + cur.slice(i + 1);
+          if (next === target) return [...path, next];
+          if (dict.has(next) && !visited.has(next)) {
+            visited.add(next);
+            queue.push([...path, next]);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function countTargetMatches(word, target) {
+    let n = 0;
+    for (let i = 0; i < word.length; i++) {
+      if (word[i] === target[i]) n++;
+    }
+    return n;
+  }
+
+  function changedIndex(prev, next) {
+    for (let i = 0; i < prev.length; i++) {
+      if (prev[i] !== next[i]) return i;
+    }
+    return -1;
+  }
+
+  // =========================================================================
+  // 5. GAME STATE
+  // =========================================================================
+  const state = {
+    screen: 'start', // 'start' | 'play' | 'end'
+    puzzleIndex: 0,
+    score: 0,
+    streakLevel: 0,
+    bestStreakLevel: 0,
+    timeLeft: ROUND_SECONDS,
+    timerRunning: false,
+    lastTickMs: 0,
+    lastWarnSec: 11,
+    chain: [],
+    selectedSlot: 0,
+    stagedLetter: null,
+    roundHints: 0,
+    roundPenalties: 0,
+    totalHints: 0,
+    totalPenalties: 0,
+    results: [], // { puzzle, cleared, chain, steps, timeLeft, roundScore }
+    shotMode: false,
+    modalOpen: false
+  };
+
+  // =========================================================================
+  // 6. DOM REFERENCES
+  // =========================================================================
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    hudRoundText: $('hudRoundText'),
+    hudPips: $('hudPips'),
+    timerPill: $('timerPill'),
+    timerFill: $('timerFill'),
+    timerValue: $('timerValue'),
+    penaltyFloat: $('penaltyFloat'),
+    hudScore: $('hudScore'),
+    hudStreak: $('hudStreak'),
+    btnMute: $('btnMute'),
+    muteLabel: $('muteLabel'),
+    btnMenu: $('btnMenu'),
+    btnHomeLogo: $('btnHomeLogo'),
+
+    screenStart: $('screenStart'),
+    screenPlay: $('screenPlay'),
+    screenEnd: $('screenEnd'),
+
+    dictCountBadge: $('dictCountBadge'),
+    puzzleSelectList: $('puzzleSelectList'),
+    btnStartCampaign: $('btnStartCampaign'),
+
+    startWordMini: $('startWordMini'),
+    targetWordMini: $('targetWordMini'),
+    stepsParLabel: $('stepsParLabel'),
+    matchCountLabel: $('matchCountLabel'),
+    matchBarFill: $('matchBarFill'),
+    stageInstruction: $('stageInstruction'),
+    activeTiles: $('activeTiles'),
+    feedbackBar: $('feedbackBar'),
+    feedbackPill: $('feedbackPill'),
+    feedbackText: $('feedbackText'),
+    btnSubmitLeap: $('btnSubmitLeap'),
+    btnHint: $('btnHint'),
+    btnUndo: $('btnUndo'),
+    btnClear: $('btnClear'),
+    onScreenKeyboard: $('onScreenKeyboard'),
+    sidebarRoundTag: $('sidebarRoundTag'),
+    ladderTrail: $('ladderTrail'),
+    sbTimeEst: $('sbTimeEst'),
+    sbParEst: $('sbParEst'),
+    sbMult: $('sbMult'),
+    sbHints: $('sbHints'),
+
+    roundModal: $('roundModal'),
+    modalKicker: $('modalKicker'),
+    modalTitle: $('modalTitle'),
+    modalChain: $('modalChain'),
+    tBase: $('tBase'),
+    tTime: $('tTime'),
+    tParLabel: $('tParLabel'),
+    tEff: $('tEff'),
+    tMult: $('tMult'),
+    tHints: $('tHints'),
+    tTotal: $('tTotal'),
+    btnNextRound: $('btnNextRound'),
+
+    endBadge: $('endBadge'),
+    endTitle: $('endTitle'),
+    endSubtitle: $('endSubtitle'),
+    endFinalScore: $('endFinalScore'),
+    endGrade: $('endGrade'),
+    endCleared: $('endCleared'),
+    endStepsPar: $('endStepsPar'),
+    endBestStreak: $('endBestStreak'),
+    endMistakes: $('endMistakes'),
+    endTimeBonusTag: $('endTimeBonusTag'),
+    endSummaryList: $('endSummaryList'),
+    btnPlayAgain: $('btnPlayAgain'),
+    btnEndMenu: $('btnEndMenu')
+  };
+
+  function getMultiplier(level = state.streakLevel) {
+    return STREAK_STEPS[Math.min(level, STREAK_STEPS.length - 1)];
+  }
+
+  function currentPuzzle() {
+    return PUZZLES[state.puzzleIndex];
+  }
+
+  function currentWord() {
+    return state.chain[state.chain.length - 1];
+  }
+
+  // =========================================================================
+  // 7. RENDERING HELPERS
+  // =========================================================================
+  function showScreen(name) {
+    state.screen = name;
+    el.screenStart.classList.toggle('active', name === 'start');
+    el.screenPlay.classList.toggle('active', name === 'play');
+    el.screenEnd.classList.toggle('active', name === 'end');
+    renderHUD();
+  }
+
+  function renderHUD() {
+    const p = currentPuzzle();
+    el.hudRoundText.textContent = `PUZZLE ${state.puzzleIndex + 1} / ${PUZZLES.length}`;
+    el.hudScore.textContent = state.score.toLocaleString('en-US');
+    const mult = getMultiplier();
+    el.hudStreak.textContent = `x${mult.toFixed(mult % 1 === 0 ? 1 : 2)}`;
+
+    el.hudPips.innerHTML = '';
+    PUZZLES.forEach((puz, idx) => {
+      const pip = document.createElement('span');
+      pip.className = 'pip';
+      const res = state.results.find(r => r.puzzle.id === puz.id);
+      if (res && res.cleared) pip.classList.add('done');
+      else if (state.screen === 'play' && idx === state.puzzleIndex) pip.classList.add('active');
+      el.hudPips.appendChild(pip);
+    });
+
+    renderTimerUI();
+  }
+
+  function renderTimerUI() {
+    const t = Math.max(0, state.timeLeft);
+    const pct = (t / ROUND_SECONDS) * 100;
+    el.timerValue.textContent = `${t.toFixed(1)}s`;
+    el.timerFill.style.width = `${pct.toFixed(1)}%`;
+
+    el.timerPill.classList.remove('warn', 'danger');
+    if (t <= 12) el.timerPill.classList.add('danger');
+    else if (t <= 28) el.timerPill.classList.add('warn');
+
+    // Update live score estimator on play screen
+    if (state.screen === 'play') {
+      const timeBonus = Math.round(t * 10);
+      const p = currentPuzzle();
+      const stepsNext = Math.max(1, state.chain.length); // at least next step
+      const over = Math.max(0, (state.chain.length - 1) - p.par);
+      const eff = over === 0 ? 250 : Math.max(40, 250 - over * 60);
+      const mult = getMultiplier();
+      el.sbTimeEst.textContent = `+${timeBonus} pts`;
+      el.sbParEst.textContent = `+${eff} pts`;
+      el.sbMult.textContent = `x${mult.toFixed(mult % 1 === 0 ? 1 : 2)}`;
+      el.sbHints.textContent = `${state.roundHints} (-${state.roundHints * HINT_COST_PTS} pts)`;
+    }
+  }
+
+  function setFeedback(tone, pill, msg) {
+    el.feedbackBar.className = 'feedback-bar' + (tone ? ` ${tone}` : '');
+    el.feedbackPill.textContent = pill;
+    el.feedbackText.textContent = msg;
+  }
+
+  function buildStartScreen() {
+    el.dictCountBadge.textContent = `${(DICT_4.size + DICT_5.size).toLocaleString('en-US')} WORDS`;
+    el.puzzleSelectList.innerHTML = '';
+    PUZZLES.forEach((puz, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'puzzle-item';
+      btn.innerHTML = `
+        <div class="puzzle-item-left">
+          <span class="puzzle-idx">${idx + 1}</span>
+          <span class="puzzle-words">
+            <span>${puz.start}</span>
+            <span class="arrow-txt">&rarr;</span>
+            <span>${puz.target}</span>
+          </span>
+        </div>
+        <div class="puzzle-meta">
+          <span class="meta-tag">${puz.start.length}L</span>
+          <span class="meta-tag par">PAR ${puz.par}</span>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        Sound.tap();
+        startRun(idx);
+      });
+      el.puzzleSelectList.appendChild(btn);
+    });
+  }
+
+  function buildKeyboard() {
+    const rows = [
+      ['Q','W','E','R','T','Y','U','I','O','P'],
+      ['A','S','D','F','G','H','J','K','L'],
+      ['CLEAR','Z','X','C','V','B','N','M','LEAP']
+    ];
+    el.onScreenKeyboard.innerHTML = '';
+    rows.forEach((row) => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'kb-row';
+      row.forEach((key) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kb-key';
+        btn.dataset.key = key;
+        if (key === 'CLEAR') {
+          btn.classList.add('wide');
+          btn.textContent = 'CLEAR';
+          btn.addEventListener('click', () => clearStaged());
+        } else if (key === 'LEAP') {
+          btn.classList.add('wide', 'submit-key');
+          btn.textContent = 'LEAP';
+          btn.addEventListener('click', () => submitLeap());
+        } else {
+          btn.textContent = key;
+          btn.addEventListener('click', () => stageLetter(key));
+        }
+        rowDiv.appendChild(btn);
+      });
+      el.onScreenKeyboard.appendChild(rowDiv);
+    });
+  }
+
+  function renderPlayArena(animateFlipSlot = -1) {
+    const p = currentPuzzle();
+    const cur = currentWord();
+    const steps = state.chain.length - 1;
+    const matches = countTargetMatches(cur, p.target);
+    const matchPct = Math.round((matches / p.target.length) * 100);
+
+    // Goal mini tiles
+    el.startWordMini.innerHTML = '';
+    for (let i = 0; i < p.start.length; i++) {
+      const span = document.createElement('span');
+      span.className = 'mini-tile start-tile';
+      span.textContent = p.start[i];
+      el.startWordMini.appendChild(span);
+    }
+
+    el.targetWordMini.innerHTML = '';
+    for (let i = 0; i < p.target.length; i++) {
+      const span = document.createElement('span');
+      span.className = 'mini-tile' + (cur[i] === p.target[i] ? ' target-match' : '');
+      span.textContent = p.target[i];
+      el.targetWordMini.appendChild(span);
+    }
+
+    el.stepsParLabel.textContent = `STEP ${steps} \u00B7 PAR ${p.par}`;
+    el.matchCountLabel.textContent = `${matches} / ${p.target.length} LETTERS LOCKED`;
+    el.matchBarFill.style.width = `${matchPct}%`;
+    el.sidebarRoundTag.textContent = `${p.start.length} LETTERS \u00B7 ${p.tag}`;
+
+    // Active tiles
+    el.activeTiles.innerHTML = '';
+    for (let i = 0; i < cur.length; i++) {
+      const isSelected = i === state.selectedSlot;
+      const isStaged = isSelected && state.stagedLetter !== null && state.stagedLetter !== cur[i];
+      const shownLetter = isStaged ? state.stagedLetter : cur[i];
+      const matchesTarget = shownLetter === p.target[i];
+
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'letter-tile';
+      if (matchesTarget && !isStaged) tile.classList.add('matches-target');
+      if (isSelected) tile.classList.add('selected');
+      if (isStaged) tile.classList.add('staged');
+      if (i === animateFlipSlot) tile.classList.add('flip');
+      tile.setAttribute('aria-label', `Letter slot ${i + 1}: ${shownLetter}`);
+      tile.innerHTML = `
+        <span class="slot-num">${i + 1}</span>
+        <span class="orig-badge">${cur[i]}&rarr;</span>
+        <span>${shownLetter}</span>
+        <span class="target-dot"></span>
+      `;
+      tile.addEventListener('click', () => selectSlot(i));
+      el.activeTiles.appendChild(tile);
+    }
+
+    // Action button states
+    const hasValidChange = state.stagedLetter !== null && state.stagedLetter !== cur[state.selectedSlot];
+    el.btnSubmitLeap.disabled = !hasValidChange;
+    el.btnClear.disabled = !hasValidChange;
+    el.btnUndo.disabled = state.chain.length <= 1;
+
+    // Keyboard highlights
+    const curSlotChar = cur[state.selectedSlot];
+    el.onScreenKeyboard.querySelectorAll('.kb-key').forEach((btn) => {
+      const k = btn.dataset.key;
+      btn.classList.remove('active-letter', 'same-letter');
+      if (k.length === 1) {
+        if (state.stagedLetter === k) btn.classList.add('active-letter');
+        else if (k === curSlotChar) btn.classList.add('same-letter');
+      }
+    });
+
+    renderLadderTrail();
+    renderHUD();
+  }
+
+  function renderLadderTrail() {
+    const p = currentPuzzle();
+    el.ladderTrail.innerHTML = '';
+
+    state.chain.forEach((word, idx) => {
+      const rung = document.createElement('div');
+      const isCur = idx === state.chain.length - 1;
+      rung.className = 'ladder-rung' + (isCur ? ' current' : '');
+
+      const chIdx = idx > 0 ? changedIndex(state.chain[idx - 1], word) : -1;
+      let lettersHtml = '';
+      for (let i = 0; i < word.length; i++) {
+        let cls = 'rung-ch';
+        if (word[i] === p.target[i]) cls += ' is-match';
+        if (i === chIdx) cls += ' is-changed';
+        lettersHtml += `<span class="${cls}">${word[i]}</span>`;
+      }
+
+      const tag = idx === 0 ? 'START' : (isCur ? 'NOW' : 'STEP');
+      rung.innerHTML = `
+        <span class="rung-step">#${idx}</span>
+        <div class="rung-letters">${lettersHtml}</div>
+        <span class="rung-tag">${tag}</span>
+      `;
+      el.ladderTrail.appendChild(rung);
+    });
+
+    // Show target preview at bottom of ladder if not reached yet
+    if (currentWord() !== p.target) {
+      const goal = document.createElement('div');
+      goal.className = 'ladder-rung goal-preview';
+      let lettersHtml = '';
+      for (let i = 0; i < p.target.length; i++) {
+        const matched = currentWord()[i] === p.target[i];
+        lettersHtml += `<span class="rung-ch${matched ? ' is-match' : ''}">${p.target[i]}</span>`;
+      }
+      goal.innerHTML = `
+        <span class="rung-step">GOAL</span>
+        <div class="rung-letters">${lettersHtml}</div>
+        <span class="rung-tag">TARGET</span>
+      `;
+      el.ladderTrail.appendChild(goal);
+    }
+
+    el.ladderTrail.scrollTop = el.ladderTrail.scrollHeight;
+  }
+
+  // =========================================================================
+  // 8. CORE GAMEPLAY LOGIC
+  // =========================================================================
+  function startRun(startIdx = 0) {
+    state.score = 0;
+    state.streakLevel = 0;
+    state.bestStreakLevel = 0;
+    state.totalHints = 0;
+    state.totalPenalties = 0;
+    state.results = [];
+    state.modalOpen = false;
+    el.roundModal.classList.remove('open');
+    loadPuzzle(startIdx);
+  }
+
+  function loadPuzzle(idx) {
+    state.puzzleIndex = idx;
+    const p = currentPuzzle();
+    state.chain = [p.start];
+    state.timeLeft = ROUND_SECONDS;
+    state.lastWarnSec = 11;
+    state.roundHints = 0;
+    state.roundPenalties = 0;
+    state.stagedLetter = null;
+
+    // Auto-select first letter that does not already match target
+    state.selectedSlot = 0;
+    for (let i = 0; i < p.start.length; i++) {
+      if (p.start[i] !== p.target[i]) {
+        state.selectedSlot = i;
+        break;
+      }
+    }
+
+    showScreen('play');
+    setFeedback('', 'READY', `Transform ${p.start} into ${p.target} in ${p.par} steps for full Par bonus.`);
+    renderPlayArena();
+
+    if (!state.shotMode) {
+      state.timerRunning = true;
+      state.lastTickMs = performance.now();
+    }
+  }
+
+  function selectSlot(idx) {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    if (idx !== state.selectedSlot) {
+      state.selectedSlot = idx;
+      state.stagedLetter = null;
+      Sound.tap();
+      renderPlayArena();
+      const cur = currentWord();
+      setFeedback('', `SLOT ${idx + 1}`, `Replacing "${cur[idx]}" at position ${idx + 1}. Type A-Z then press ENTER.`);
+    }
+  }
+
+  function stageLetter(letter) {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    const ch = letter.toUpperCase();
+    if (!/^[A-Z]$/.test(ch)) return;
+    const cur = currentWord();
+    if (ch === cur[state.selectedSlot]) {
+      state.stagedLetter = null;
+      renderPlayArena();
+      setFeedback('warn', 'SAME LETTER', `"${ch}" is already in slot ${state.selectedSlot + 1}. Pick a different letter.`);
+      return;
+    }
+    state.stagedLetter = ch;
+    Sound.tap();
+
+    // Flash key press
+    const keyBtn = el.onScreenKeyboard.querySelector(`.kb-key[data-key="${ch}"]`);
+    if (keyBtn) {
+      keyBtn.classList.add('pressed');
+      setTimeout(() => keyBtn.classList.remove('pressed'), 110);
+    }
+
+    const preview = cur.slice(0, state.selectedSlot) + ch + cur.slice(state.selectedSlot + 1);
+    renderPlayArena();
+    setFeedback('warn', 'STAGED', `1 letter changed: ${cur[state.selectedSlot]} -> ${ch} ("${preview}") \u00B7 Press ENTER or click LEAP.`);
+  }
+
+  function clearStaged() {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    if (state.stagedLetter !== null) {
+      state.stagedLetter = null;
+      Sound.tap();
+      renderPlayArena();
+      setFeedback('', 'CLEARED', 'Candidate letter cleared. Select any tile and type A-Z.');
+    }
+  }
+
+  function undoStep() {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    if (state.chain.length <= 1) return;
+    state.chain.pop();
+    state.stagedLetter = null;
+    Sound.tap();
+    renderPlayArena();
+    setFeedback('', 'STEP BACK', `Returned to ${currentWord()}. Choose your next move.`);
+  }
+
+  function triggerInvalidFeedback(candidate, reason) {
+    Sound.invalid();
+    state.roundPenalties++;
+    state.totalPenalties++;
+    state.timeLeft = Math.max(0, state.timeLeft - INVALID_PENALTY_SEC);
+
+    // Shake tiles + flash red
+    el.activeTiles.classList.remove('shake');
+    void el.activeTiles.offsetWidth;
+    el.activeTiles.classList.add('shake');
+    el.activeTiles.querySelectorAll('.letter-tile').forEach(t => t.classList.add('error-flash'));
+    setTimeout(() => {
+      el.activeTiles.querySelectorAll('.letter-tile').forEach(t => t.classList.remove('error-flash'));
+    }, 360);
+
+    // Floating -3.0s indicator
+    el.penaltyFloat.classList.remove('show');
+    void el.penaltyFloat.offsetWidth;
+    el.penaltyFloat.classList.add('show');
+
+    setFeedback('err', 'INVALID -3s', reason);
+    renderTimerUI();
+
+    if (state.timeLeft <= 0 && !state.shotMode) {
+      handleTimeout();
+    }
+  }
+
+  function submitLeap() {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    const p = currentPuzzle();
+    const cur = currentWord();
+    if (state.stagedLetter === null || state.stagedLetter === cur[state.selectedSlot]) {
+      setFeedback('warn', 'NO CHANGE', 'Pick a new letter for the selected tile before leaping.');
+      return;
+    }
+
+    const candidate = cur.slice(0, state.selectedSlot) + state.stagedLetter + cur.slice(state.selectedSlot + 1);
+    const dict = getDictForLength(cur.length);
+
+    if (!dict.has(candidate)) {
+      triggerInvalidFeedback(candidate, `"${candidate}" is not in the lexicon (-${INVALID_PENALTY_SEC}s penalty).`);
+      return;
+    }
+
+    if (state.chain.includes(candidate)) {
+      setFeedback('warn', 'REVISITED', `"${candidate}" is already in your ladder trail — try a fresh leap!`);
+      Sound.tap();
+      return;
+    }
+
+    // Valid leap!
+    const flippedSlot = state.selectedSlot;
+    state.chain.push(candidate);
+    state.stagedLetter = null;
+    Sound.leap(state.chain.length - 1);
+
+    // Advance selection smoothly to next unmatched tile
+    for (let offset = 1; offset <= candidate.length; offset++) {
+      const idx = (flippedSlot + offset) % candidate.length;
+      if (candidate[idx] !== p.target[idx]) {
+        state.selectedSlot = idx;
+        break;
+      }
+    }
+
+    renderPlayArena(flippedSlot);
+
+    if (candidate === p.target) {
+      handleRoundWin();
+    } else {
+      const left = candidate.length - countTargetMatches(candidate, p.target);
+      setFeedback('ok', 'VALID LEAP', `Nice! "${candidate}" accepted — ${left} letter${left === 1 ? '' : 's'} away from ${p.target}.`);
+    }
+  }
+
+  function useHint() {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    const p = currentPuzzle();
+    const cur = currentWord();
+    const path = findShortestPath(cur, p.target);
+    if (!path || path.length < 2) {
+      setFeedback('warn', 'NO PATH', 'Use UNDO STEP to step back to an open word bridge.');
+      return;
+    }
+
+    const nextWord = path[1];
+    const diffIdx = changedIndex(cur, nextWord);
+    state.roundHints++;
+    state.totalHints++;
+    state.score = Math.max(0, state.score - HINT_COST_PTS);
+
+    state.selectedSlot = diffIdx;
+    state.stagedLetter = nextWord[diffIdx];
+    Sound.hint();
+    renderPlayArena();
+    setFeedback('warn', `HINT (-${HINT_COST_PTS})`, `Try "${nextWord}" (change slot ${diffIdx + 1}: ${cur[diffIdx]} -> ${nextWord[diffIdx]}). Press ENTER to leap!`);
+  }
+
+  function handleRoundWin() {
+    state.timerRunning = false;
+    Sound.win();
+
+    const p = currentPuzzle();
+    const steps = state.chain.length - 1;
+    const basePts = 300;
+    const timeBonus = Math.round(state.timeLeft * 10);
+    const overPar = Math.max(0, steps - p.par);
+    const effBonus = overPar === 0 ? 250 : Math.max(40, 250 - overPar * 60);
+
+    // Update streak multiplier: clean/par clear grows streak; excessive hints/penalties hold steady
+    const multUsed = getMultiplier();
+    const rawRound = Math.round((basePts + timeBonus + effBonus) * multUsed);
+    const hintDeduct = state.roundHints * HINT_COST_PTS;
+    const netRound = Math.max(100, rawRound);
+    state.score += netRound;
+
+    if (state.roundPenalties === 0 && overPar <= 1) {
+      state.streakLevel = Math.min(STREAK_STEPS.length - 1, state.streakLevel + 1);
+    } else if (state.roundPenalties > 1) {
+      state.streakLevel = Math.max(0, state.streakLevel - 1);
+    }
+    state.bestStreakLevel = Math.max(state.bestStreakLevel, state.streakLevel);
+
+    state.results.push({
+      puzzle: p,
+      cleared: true,
+      chain: [...state.chain],
+      steps,
+      timeLeft: state.timeLeft,
+      roundScore: netRound
+    });
+
+    renderHUD();
+
+    // Populate modal
+    el.modalKicker.textContent = `PUZZLE ${state.puzzleIndex + 1} OF ${PUZZLES.length} CLEARED`;
+    el.modalTitle.textContent = `${p.start} \u2192 ${p.target}`;
+    el.modalChain.innerHTML = state.chain.map((w, idx) => {
+      const cls = idx === state.chain.length - 1 ? 'chain-pill end' : 'chain-pill';
+      return (idx > 0 ? '<span class="chain-sep">&rarr;</span>' : '') + `<span class="${cls}">${w}</span>`;
+    }).join('');
+
+    el.tBase.textContent = `+${basePts}`;
+    el.tTime.textContent = `+${timeBonus} (${state.timeLeft.toFixed(1)}s)`;
+    el.tParLabel.textContent = steps <= p.par ? `Par ${p.par} Met` : `${steps} vs Par ${p.par}`;
+    el.tEff.textContent = `+${effBonus}`;
+    el.tMult.textContent = `x${multUsed.toFixed(multUsed % 1 === 0 ? 1 : 2)}`;
+    el.tHints.textContent = hintDeduct > 0 ? `-${hintDeduct} (applied)` : '0';
+    el.tTotal.textContent = `+${netRound.toLocaleString('en-US')}`;
+
+    const isLast = state.puzzleIndex >= PUZZLES.length - 1;
+    el.btnNextRound.textContent = isLast ? 'VIEW FINAL SUMMARY' : `NEXT: ${PUZZLES[state.puzzleIndex + 1].start} \u2192 ${PUZZLES[state.puzzleIndex + 1].target}`;
+    state.modalOpen = true;
+    el.roundModal.classList.add('open');
+  }
+
+  function advanceAfterModal() {
+    el.roundModal.classList.remove('open');
+    state.modalOpen = false;
+    if (state.puzzleIndex + 1 < PUZZLES.length) {
+      loadPuzzle(state.puzzleIndex + 1);
+    } else {
+      showEndScreen(true);
+    }
+  }
+
+  function handleTimeout() {
+    state.timerRunning = false;
+    Sound.timeout();
+    const p = currentPuzzle();
+    state.results.push({
+      puzzle: p,
+      cleared: false,
+      chain: [...state.chain],
+      steps: state.chain.length - 1,
+      timeLeft: 0,
+      roundScore: 0
+    });
+    showEndScreen(false);
+  }
+
+  function showEndScreen(victory) {
+    state.timerRunning = false;
+    state.modalOpen = false;
+    el.roundModal.classList.remove('open');
+
+    const clearedCount = state.results.filter(r => r.cleared).length;
+    const totalSteps = state.results.reduce((s, r) => s + r.steps, 0);
+    const totalPar = state.results.reduce((s, r) => s + r.puzzle.par, 0);
+    const totalSavedSec = state.results.reduce((s, r) => s + r.timeLeft, 0);
+    const bestMult = getMultiplier(state.bestStreakLevel);
+
+    el.endBadge.textContent = victory ? 'CAMPAIGN COMPLETE' : 'TIME EXPIRED';
+    el.endBadge.classList.toggle('timeout', !victory);
+    el.endTitle.textContent = victory
+      ? (clearedCount === PUZZLES.length ? 'MASTER OF THE LADDER' : 'LADDER COMPLETE')
+      : 'CLOCK RAN OUT';
+    el.endSubtitle.textContent = victory
+      ? `You conquered ${clearedCount} word ladder${clearedCount === 1 ? '' : 's'} with ${totalSavedSec.toFixed(1)} seconds to spare.`
+      : `You reached Puzzle ${state.puzzleIndex + 1} (${currentPuzzle().start} \u2192 ${currentPuzzle().target}). Optimal path: ${currentPuzzle().solution.join(' \u2192 ')}.`;
+
+    el.endFinalScore.textContent = state.score.toLocaleString('en-US');
+
+    let grade = 'C';
+    if (victory && state.score >= 5500) grade = 'S';
+    else if (victory && state.score >= 3800) grade = 'A';
+    else if (clearedCount >= 3 || state.score >= 2000) grade = 'B';
+    el.endGrade.textContent = grade;
+
+    el.endCleared.textContent = `${clearedCount} / ${PUZZLES.length}`;
+    el.endStepsPar.textContent = `${totalSteps} / ${totalPar}`;
+    el.endBestStreak.textContent = `x${bestMult.toFixed(bestMult % 1 === 0 ? 1 : 2)}`;
+    el.endMistakes.textContent = `${state.totalHints} / ${state.totalPenalties}`;
+    el.endTimeBonusTag.textContent = `+${totalSavedSec.toFixed(0)}s SAVED`;
+
+    el.endSummaryList.innerHTML = '';
+    state.results.forEach((res) => {
+      const row = document.createElement('div');
+      row.className = 'summary-row ' + (res.cleared ? 'cleared' : 'missed');
+      const statusLabel = res.cleared
+        ? `+${res.roundScore.toLocaleString('en-US')} pts \u00B7 ${res.steps} steps (Par ${res.puzzle.par})`
+        : `TIMED OUT \u00B7 Par ${res.puzzle.par}`;
+      const chainStr = res.cleared
+        ? res.chain.join(' \u2192 ')
+        : `Reached ${res.chain[res.chain.length - 1]} \u00B7 Answer: ${res.puzzle.solution.join(' \u2192 ')}`;
+      row.innerHTML = `
+        <div class="summary-top">
+          <span class="summary-pair">${res.puzzle.start} &rarr; ${res.puzzle.target}</span>
+          <span class="summary-pts">${statusLabel}</span>
+        </div>
+        <div class="summary-chain">${chainStr}</div>
+      `;
+      el.endSummaryList.appendChild(row);
+    });
+
+    showScreen('end');
+  }
+
+  // =========================================================================
+  // 9. TIMER LOOP
+  // =========================================================================
+  function tick(now) {
+    if (state.timerRunning && state.screen === 'play' && !state.modalOpen) {
+      const dt = Math.min(0.25, (now - state.lastTickMs) / 1000);
+      state.lastTickMs = now;
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+
+      const wholeSec = Math.ceil(state.timeLeft);
+      if (wholeSec <= 10 && wholeSec > 0 && wholeSec < state.lastWarnSec) {
+        state.lastWarnSec = wholeSec;
+        Sound.tick();
+      }
+
+      renderTimerUI();
+      if (state.timeLeft <= 0) {
+        handleTimeout();
+      }
+    } else {
+      state.lastTickMs = now;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 10. EVENT BINDINGS & PHYSICAL KEYBOARD SUPPORT
+  // =========================================================================
+  el.btnStartCampaign.addEventListener('click', () => { Sound.tap(); startRun(0); });
+  el.btnSubmitLeap.addEventListener('click', () => submitLeap());
+  el.btnHint.addEventListener('click', () => useHint());
+  el.btnUndo.addEventListener('click', () => undoStep());
+  el.btnClear.addEventListener('click', () => clearStaged());
+  el.btnNextRound.addEventListener('click', () => { Sound.tap(); advanceAfterModal(); });
+  el.btnPlayAgain.addEventListener('click', () => { Sound.tap(); startRun(0); });
+
+  function goToMenu() {
+    state.timerRunning = false;
+    state.modalOpen = false;
+    el.roundModal.classList.remove('open');
+    Sound.tap();
+    showScreen('start');
+  }
+
+  el.btnMenu.addEventListener('click', goToMenu);
+  el.btnEndMenu.addEventListener('click', goToMenu);
+  el.btnHomeLogo.addEventListener('click', goToMenu);
+
+  el.btnMute.addEventListener('click', () => {
+    const m = Sound.toggleMute();
+    el.btnMute.classList.toggle('muted', m);
+    el.muteLabel.textContent = m ? 'SFX OFF' : 'SFX ON';
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (state.modalOpen) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        advanceAfterModal();
+      }
+      return;
+    }
+
+    if (state.screen === 'start') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        startRun(0);
+      }
+      return;
+    }
+
+    if (state.screen !== 'play') return;
+
+    const wordLen = currentWord().length;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      selectSlot((state.selectedSlot - 1 + wordLen) % wordLen);
+    } else if (e.key === 'ArrowRight' || e.key === 'Tab') {
+      e.preventDefault();
+      selectSlot((state.selectedSlot + 1) % wordLen);
+    } else if (/^[1-5]$/.test(e.key)) {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx < wordLen) {
+        e.preventDefault();
+        selectSlot(idx);
+      }
+    } else if (/^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      stageLetter(e.key.toUpperCase());
+    } else if (e.key === 'Backspace' || e.key === 'Escape') {
+      e.preventDefault();
+      clearStaged();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      submitLeap();
+    }
+  });
+
+  // =========================================================================
+  // 11. DETERMINISTIC SCREENSHOT QUERY MODE (?shot=start|play|end&seed=1)
+  // =========================================================================
+  function applyScreenshotState() {
+    const params = new URLSearchParams(window.location.search);
+    const shot = params.get('shot');
+    if (!shot) return false;
+
+    state.shotMode = true;
+    state.timerRunning = false;
+
+    if (shot === 'start') {
+      state.puzzleIndex = 0;
+      state.score = 0;
+      state.streakLevel = 0;
+      state.timeLeft = ROUND_SECONDS;
+      state.results = [];
+      showScreen('start');
+      return true;
+    }
+
+    if (shot === 'play') {
+      // Mid-game showcase: 4 puzzles cleared, currently climbing FLOUR -> BREAD (5 letters)
+      state.results = [
+        { puzzle: PUZZLES[0], cleared: true, chain: PUZZLES[0].solution, steps: 4, timeLeft: 71.2, roundScore: 1262 },
+        { puzzle: PUZZLES[1], cleared: true, chain: PUZZLES[1].solution, steps: 5, timeLeft: 64.8, roundScore: 1498 },
+        { puzzle: PUZZLES[2], cleared: true, chain: PUZZLES[2].solution, steps: 6, timeLeft: 58.0, roundScore: 1695 },
+        { puzzle: PUZZLES[3], cleared: true, chain: PUZZLES[3].solution, steps: 4, timeLeft: 76.4, roundScore: 2628 }
+      ];
+      state.puzzleIndex = 4; // FLOUR -> BREAD
+      state.score = 4455;
+      state.streakLevel = 3; // x2.0
+      state.bestStreakLevel = 3;
+      state.timeLeft = 61.4;
+      state.chain = ['FLOUR', 'FLOOR', 'FLOOD', 'BLOOD'];
+      state.selectedSlot = 1; // L -> R to make BROOD
+      state.stagedLetter = 'R';
+      state.roundHints = 0;
+      state.roundPenalties = 0;
+
+      showScreen('play');
+      renderPlayArena();
+      setFeedback('warn', 'STAGED', '1 letter changed: L -> R ("BROOD") \u00B7 Press ENTER or click LEAP.');
+      return true;
+    }
+
+    if (shot === 'end') {
+      state.results = [
+        { puzzle: PUZZLES[0], cleared: true, chain: PUZZLES[0].solution, steps: 4, timeLeft: 74.2, roundScore: 1292 },
+        { puzzle: PUZZLES[1], cleared: true, chain: PUZZLES[1].solution, steps: 5, timeLeft: 67.5, roundScore: 1531 },
+        { puzzle: PUZZLES[2], cleared: true, chain: PUZZLES[2].solution, steps: 6, timeLeft: 59.4, roundScore: 1716 },
+        { puzzle: PUZZLES[3], cleared: true, chain: PUZZLES[3].solution, steps: 4, timeLeft: 77.8, roundScore: 2656 },
+        { puzzle: PUZZLES[4], cleared: true, chain: PUZZLES[4].solution, steps: 6, timeLeft: 56.2, roundScore: 2780 },
+        { puzzle: PUZZLES[5], cleared: true, chain: PUZZLES[5].solution, steps: 6, timeLeft: 62.6, roundScore: 3528 }
+      ];
+      state.puzzleIndex = 5;
+      state.score = 13503;
+      state.streakLevel = 5; // x3.0
+      state.bestStreakLevel = 5;
+      state.totalHints = 0;
+      state.totalPenalties = 1;
+      state.timeLeft = 62.6;
+
+      showEndScreen(true);
+      return true;
+    }
+
+    return false;
+  }
+
+  // =========================================================================
+  // 12. INITIALIZE
+  // =========================================================================
+  buildStartScreen();
+  buildKeyboard();
+  if (!applyScreenshotState()) {
+    showScreen('start');
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
